@@ -50,19 +50,19 @@ export default function Home() {
               Prediction
             </Link>
 
-            <a
-              href="#inspection"
+            <Link
+              href="/inspection"
               className="text-xs uppercase tracking-[0.18em] text-white/55 transition hover:text-white"
             >
               Inspection
-            </a>
+            </Link>
 
-            <a
-              href="#ai"
+            <Link
+              href="/ai-assistant"
               className="text-xs uppercase tracking-[0.18em] text-white/55 transition hover:text-white"
             >
               AI Assistant
-            </a>
+            </Link>
           </nav>
 
           {/* Right controls */}
