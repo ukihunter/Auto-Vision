@@ -23,6 +23,7 @@ import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "../layout/footer";
 type MessageRole = "user" | "assistant";
 
 type ChatMessage = {
@@ -433,6 +434,7 @@ export function AIAssistantPage() {
           </div>
         </div>
       </section>
+      <Footer />
     </main>
   );
 }

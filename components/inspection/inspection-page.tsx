@@ -26,6 +26,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
+import { Footer } from "../layout/footer";
 
 type InspectionImage = {
   id: string;
@@ -402,6 +403,7 @@ export function InspectionPage() {
             />
           </div>
         </div>
+        <Footer />
       </section>
     </main>
   );

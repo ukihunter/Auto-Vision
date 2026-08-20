@@ -2,12 +2,9 @@
 
 import { ArrowDown, ArrowRight, Menu, Play, Plus } from "lucide-react";
 import { useState } from "react";
-import { Anton } from "next/font/google";
+
 import Link from "next/link";
-const anton = Anton({
-  subsets: ["latin"],
-  weight: "400",
-});
+import { Footer } from "../layout/footer";
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -67,13 +64,16 @@ export default function Home() {
 
           {/* Right controls */}
           <div className="hidden items-center gap-3 md:flex">
-            <button className="rounded-full border border-white/15 px-5 py-2.5 text-xs uppercase tracking-[0.15em] text-white/75 transition hover:border-white/40 hover:text-white">
+            {/* <button className="rounded-full border border-white/15 px-5 py-2.5 text-xs uppercase tracking-[0.15em] text-white/75 transition hover:border-white/40 hover:text-white">
               Compare
-            </button>
+            </button> */}
 
-            <button className="rounded-full bg-white px-5 py-2.5 text-xs font-medium uppercase tracking-[0.15em] text-black transition hover:bg-white/90">
+            <Link
+              href="/login"
+              className="rounded-full bg-white px-5 py-2.5 text-xs font-medium uppercase tracking-[0.15em] text-black transition hover:bg-white/90"
+            >
               Get Started
-            </button>
+            </Link>
           </div>
 
           {/* Mobile menu */}
@@ -293,7 +293,7 @@ export default function Home() {
             <h2 className="max-w-4xl text-5xl font-semibold leading-[0.95] tracking-[-0.05em] md:text-8xl">
               Know what
               <br />
-              <span className="text-white/30">it's really worth.</span>
+              <span className="text-white/30">it&apos;s really worth.</span>
             </h2>
           </div>
 
@@ -428,11 +428,12 @@ export default function Home() {
                 exterior damage including dents, scratches, cracks and paint
                 damage.
               </p>
-
-              <button className="mt-10 flex items-center gap-3 rounded-full border border-white/20 px-6 py-3 text-xs uppercase tracking-[0.18em] transition hover:border-white/50">
-                Inspect a vehicle
-                <ArrowRight size={14} />
-              </button>
+              <Link href="/inspection">
+                <button className="mt-10 flex items-center gap-3 rounded-full border border-white/20 px-6 py-3 text-xs uppercase tracking-[0.18em] transition hover:border-white/50">
+                  Inspect a vehicle
+                  <ArrowRight size={14} />
+                </button>
+              </Link>
             </div>
 
             {/* Inspection visual */}
@@ -442,7 +443,15 @@ export default function Home() {
 
                 {/* Vehicle placeholder */}
                 <div className="absolute left-[15%] right-[15%] top-[25%] h-[38%] rounded-[50%] bg-gradient-to-r from-[#25060d] via-[#b51c3e] to-[#25060d] opacity-80 blur-sm" />
-
+                {/* Vehicle image */}
+                <div
+                  className="absolute left-[120px] right-[120px] top-[180px] h-[300px] w-[500px] rounded-[50px] bg-cover bg-center bg-no-repeat opacity-90
+    "
+                  style={{
+                    backgroundImage:
+                      "url('https://external-content.duckduckgo.com/iu/?u=http%3A%2F%2Fwww.pngall.com%2Fwp-content%2Fuploads%2F2016%2F07%2FCar-PNG.png&f=1&nofb=1&ipt=5e409b3ae72553b17e5bd9945646c12b56a683187c80a0a6f7ec0ea8f39f33f5')",
+                  }}
+                />
                 <div className="absolute left-[20%] right-[20%] top-[20%] h-[45%] rounded-[45%] border border-[#c62949]/20" />
 
                 {/* Detection boxes */}
@@ -681,35 +690,7 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white/[0.07]">
-        <div className="mx-auto flex max-w-[1600px] flex-col gap-8 px-6 py-10 md:flex-row md:items-center md:justify-between md:px-10 lg:px-16">
-          <div>
-            <p className="text-sm font-semibold tracking-[0.25em]">
-              AUTO-VISION
-            </p>
-
-            <p className="mt-2 text-xs text-white/25">
-              Intelligent vehicle technology.
-            </p>
-          </div>
-
-          <div className="flex gap-7 text-[9px] uppercase tracking-[0.2em] text-white/30">
-            <a href="#" className="hover:text-white">
-              Privacy
-            </a>
-            <a href="#" className="hover:text-white">
-              Terms
-            </a>
-            <a href="#" className="hover:text-white">
-              Contact
-            </a>
-          </div>
-
-          <p className="text-[9px] uppercase tracking-[0.2em] text-white/20">
-            © 2026 Auto-Vision
-          </p>
-        </div>
-      </footer>
+      <Footer />
     </main>
   );
 }
