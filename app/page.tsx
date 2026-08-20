@@ -2,6 +2,12 @@
 
 import { ArrowDown, ArrowRight, Menu, Play, Plus } from "lucide-react";
 import { useState } from "react";
+import { Anton } from "next/font/google";
+
+const anton = Anton({
+  subsets: ["latin"],
+  weight: "400",
+});
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -103,8 +109,11 @@ export default function Home() {
       <section className="relative min-h-screen">
         {/* Giant background typography */}
         <div className="pointer-events-none absolute inset-x-0 top-[19%] z-0 flex justify-center">
-          <h1 className="select-none whitespace-nowrap text-[20vw] font-black leading-none tracking-[-0.08em] text-[#9b1833]/30 sm:text-[18vw]">
-            AUTO
+          <h1
+            className="select-none whitespace-nowrap text-[20vw] font-normal leading-none tracking-[-0.08em] text-[#FF6818] sm:text-[12vw]"
+            style={{ fontFamily: "BlackDestroyPersonal" }}
+          >
+            AUTO-VISION
           </h1>
         </div>
 
