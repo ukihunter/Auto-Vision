@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 
+import { Navbar } from "@/components/layout/navbar";
 import {
   ArrowRight,
   BarChart3,
@@ -210,60 +210,7 @@ export function PredictionPage() {
       ====================================================== */}
 
       <header className="relative z-20 border-b border-white/10">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:px-8">
-          <Link href="/" className="text-sm font-semibold tracking-[0.35em]">
-            AUTO-VISION
-          </Link>
-
-          <nav className="hidden items-center gap-8 md:flex">
-            <Link
-              href="/vehicles"
-              className="text-xs uppercase tracking-[0.18em] text-white/50 transition hover:text-white"
-            >
-              Vehicles
-            </Link>
-
-            <Link
-              href="/prediction"
-              className="text-xs uppercase tracking-[0.18em] text-white"
-            >
-              Prediction
-            </Link>
-
-            <Link
-              href="/inspection"
-              className="text-xs uppercase tracking-[0.18em] text-white/50 transition hover:text-white"
-            >
-              Inspection
-            </Link>
-
-            <Link
-              href="/ai-assistant"
-              className="text-xs uppercase tracking-[0.18em] text-white/50 transition hover:text-white"
-            >
-              AI Assistant
-            </Link>
-          </nav>
-
-          <Link href="/login">
-            <Button
-              variant="outline"
-              className="
-                border-white/20
-                bg-transparent
-                text-xs
-                uppercase
-                tracking-[0.15em]
-                text-white
-                transition
-                hover:bg-white
-                hover:text-black
-              "
-            >
-              Get Started
-            </Button>
-          </Link>
-        </div>
+        <Navbar />
       </header>
 
       {/* =====================================================
