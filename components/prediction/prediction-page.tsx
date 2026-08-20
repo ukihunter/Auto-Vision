@@ -40,6 +40,13 @@ type PredictionResult = {
   minPrice: number;
   maxPrice: number;
   confidence: number;
+
+  breakdown: {
+    basePrice: number;
+    yearAdjustment: number;
+    mileageAdjustment: number;
+    conditionAdjustment: number;
+  };
 };
 
 const defaultForm: PredictionForm = {
@@ -81,7 +88,7 @@ function formatPrice(value: number) {
 }
 
 function formatMillions(value: number) {
-  return `${(value / 1_000_000).toFixed(2)}M`;
+  return `Rs. ${(value / 1_000_000).toFixed(2)}M`;
 }
 
 export function PredictionPage() {
@@ -92,7 +99,7 @@ export function PredictionPage() {
   const isFormValid = useMemo(() => {
     return Boolean(
       form.brand &&
-      form.model &&
+      form.model.trim() &&
       form.year &&
       form.mileage &&
       form.fuelType &&
@@ -110,59 +117,73 @@ export function PredictionPage() {
   }
 
   async function handlePredict() {
-    if (!isFormValid) return;
+    if (!isFormValid || isPredicting) return;
 
     setIsPredicting(true);
 
-    /*
-     * Temporary mock prediction.
-     *
-     * Later:
-     *
-     * const response = await fetch("/api/prediction", {
-     *   method: "POST",
-     *   headers: {
-     *     "Content-Type": "application/json",
-     *   },
-     *   body: JSON.stringify(form),
-     * });
-     *
-     * const data = await response.json();
-     */
+    try {
+      /*
+       * Temporary mock prediction.
+       *
+       * Replace this section later with:
+       *
+       * const response = await fetch("/api/prediction", {
+       *   method: "POST",
+       *   headers: {
+       *     "Content-Type": "application/json",
+       *   },
+       *   body: JSON.stringify(form),
+       * });
+       *
+       * const data = await response.json();
+       */
 
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+      await new Promise((resolve) => setTimeout(resolve, 1200));
 
-    const year = Number(form.year);
-    const mileage = Number(form.mileage);
+      const year = Number(form.year);
+      const mileage = Number(form.mileage);
+      const engineCapacity = Number(form.engineCapacity);
 
-    const basePrice = 7_500_000;
+      const basePrice = 7_500_000;
 
-    const yearAdjustment = Math.max(0, year - 2015) * 180_000;
+      const yearAdjustment = Math.max(0, year - 2015) * 180_000;
 
-    const mileageAdjustment = Math.max(0, 100_000 - mileage) * 5;
+      const mileageAdjustment = Math.max(0, 100_000 - mileage) * 5;
 
-    const conditionMultiplier: Record<string, number> = {
-      Excellent: 1.12,
-      "Very Good": 1.06,
-      Good: 1,
-      Fair: 0.91,
-      "Needs Repair": 0.78,
-    };
+      const engineAdjustment = engineCapacity >= 2000 ? 250_000 : 0;
 
-    const multiplier = conditionMultiplier[form.condition] ?? 1;
+      const conditionMultiplier: Record<string, number> = {
+        Excellent: 1.12,
+        "Very Good": 1.06,
+        Good: 1,
+        Fair: 0.91,
+        "Needs Repair": 0.78,
+      };
 
-    const predictedPrice = Math.round(
-      (basePrice + yearAdjustment + mileageAdjustment) * multiplier,
-    );
+      const multiplier = conditionMultiplier[form.condition] ?? 1;
 
-    setResult({
-      predictedPrice,
-      minPrice: Math.round(predictedPrice * 0.94),
-      maxPrice: Math.round(predictedPrice * 1.06),
-      confidence: 94.2,
-    });
+      const beforeCondition =
+        basePrice + yearAdjustment + mileageAdjustment + engineAdjustment;
 
-    setIsPredicting(false);
+      const predictedPrice = Math.round(beforeCondition * multiplier);
+
+      const conditionAdjustment = Math.round(predictedPrice - beforeCondition);
+
+      setResult({
+        predictedPrice,
+        minPrice: Math.round(predictedPrice * 0.94),
+        maxPrice: Math.round(predictedPrice * 1.06),
+        confidence: 94.2,
+        breakdown: {
+          basePrice,
+          yearAdjustment,
+          mileageAdjustment: mileageAdjustment + engineAdjustment,
+          conditionAdjustment,
+        },
+      });
+    } finally {
+      setIsPredicting(false);
+    }
   }
 
   function handleReset() {
@@ -173,15 +194,24 @@ export function PredictionPage() {
   return (
     <main className="min-h-screen bg-[#050505] text-white">
       {/* =====================================================
-          HEADER
+          BACKGROUND
       ====================================================== */}
 
-      <header className="relative z-20 border-b border-white/10 bg-[#050505]/95 backdrop-blur-md">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute left-1/2 top-[-300px] h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-red-900/20 blur-[160px]" />
+
+        <div className="absolute left-[-250px] top-[400px] h-[400px] w-[400px] rounded-full bg-red-900/10 blur-[140px]" />
+
+        <div className="absolute right-[-200px] top-[700px] h-[350px] w-[350px] rounded-full bg-red-500/5 blur-[130px]" />
+      </div>
+
+      {/* =====================================================
+          NAVIGATION
+      ====================================================== */}
+
+      <header className="relative z-20 border-b border-white/10">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:px-8">
-          <Link
-            href="/"
-            className="text-sm font-semibold tracking-[0.35em] text-white"
-          >
+          <Link href="/" className="text-sm font-semibold tracking-[0.35em]">
             AUTO-VISION
           </Link>
 
@@ -195,7 +225,7 @@ export function PredictionPage() {
 
             <Link
               href="/prediction"
-              className="text-xs uppercase tracking-[0.18em] text-white transition"
+              className="text-xs uppercase tracking-[0.18em] text-white"
             >
               Prediction
             </Link>
@@ -226,9 +256,8 @@ export function PredictionPage() {
                 tracking-[0.15em]
                 text-white
                 transition
-                hover:border-[#b11226]
-                hover:bg-[#b11226]
-                hover:text-white
+                hover:bg-white
+                hover:text-black
               "
             >
               Get Started
@@ -241,68 +270,41 @@ export function PredictionPage() {
           HERO
       ====================================================== */}
 
-      <section className="relative overflow-hidden border-b border-white/10">
-        {/* Burgundy glow */}
+      <section className="relative mx-auto max-w-7xl px-6 pb-14 pt-20 lg:px-8">
+        <div className="max-w-3xl">
+          <div className="mb-5 flex items-center gap-3">
+            <span className="h-px w-10 bg-red-500" />
 
-        <div
-          className="
-            pointer-events-none
-            absolute
-            -left-40
-            top-0
-            h-[400px]
-            w-[500px]
-            rounded-full
-            bg-[#8f1025]/10
-            blur-[140px]
-          "
-        />
-
-        <div
-          className="
-            pointer-events-none
-            absolute
-            right-0
-            top-0
-            h-[300px]
-            w-[300px]
-            rounded-full
-            bg-[#b11226]/5
-            blur-[120px]
-          "
-        />
-
-        <div className="relative mx-auto max-w-7xl px-6 py-16 lg:px-8">
-          <div className="max-w-3xl">
-            <div className="mb-6 flex items-center gap-2">
-              <Badge
-                variant="outline"
-                className="
-                  gap-2
-                  rounded-full
-                  border-[#b11226]/40
-                  bg-[#b11226]/10
-                  px-3
-                  py-1
-                  text-[#ef4760]
-                "
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                AI PRICE PREDICTION
-              </Badge>
-            </div>
-
-            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-              Know what your vehicle
-              <span className="block text-white/40">is really worth.</span>
-            </h1>
-
-            <p className="mt-6 max-w-2xl text-base leading-7 text-white/50 sm:text-lg">
-              Enter your vehicle details and let Auto-Vision estimate its
-              current market value using historical vehicle data and machine
-              learning.
-            </p>
+            <span className="text-xs uppercase tracking-[0.3em] text-red-400">
+              Vehicle Intelligence
+            </span>
           </div>
+
+          <div className="mb-5 inline-flex">
+            <Badge
+              variant="outline"
+              className="
+                gap-2
+                border-red-500/20
+                bg-red-500/10
+                text-red-300
+              "
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              AI PRICE PREDICTION
+            </Badge>
+          </div>
+
+          <h1 className="text-5xl font-semibold tracking-[-0.04em] md:text-7xl">
+            Know what your
+            <br />
+            <span className="text-white/35">vehicle is really worth.</span>
+          </h1>
+
+          <p className="mt-6 max-w-xl text-sm leading-7 text-white/50 md:text-base">
+            Enter your vehicle details and let Auto-Vision estimate its current
+            market value using historical vehicle data and machine learning.
+          </p>
         </div>
       </section>
 
@@ -310,8 +312,8 @@ export function PredictionPage() {
           MAIN
       ====================================================== */}
 
-      <section className="mx-auto max-w-7xl px-6 py-12 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-[1fr_0.9fr]">
+      <section className="relative mx-auto max-w-7xl px-6 pb-20 lg:px-8">
+        <div className="grid gap-5 lg:grid-cols-[1fr_0.9fr]">
           {/* =================================================
               FORM
           ================================================== */}
@@ -320,40 +322,38 @@ export function PredictionPage() {
             className="
               overflow-hidden
               border-white/10
-              bg-[#0b0b0b]
+              bg-white/[0.035]
               text-white
               shadow-2xl
               shadow-black/30
+              backdrop-blur-xl
             "
           >
+            {/* Form Header */}
+
             <div className="border-b border-white/10 p-6">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-medium">Vehicle information</p>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.02]">
+                      <CarFront className="h-4 w-4 text-red-400" />
+                    </div>
 
-                  <p className="mt-1 text-sm text-white/40">
+                    <p className="text-sm font-medium">Vehicle information</p>
+                  </div>
+
+                  <p className="mt-3 text-sm text-white/40">
                     Provide the details used by the prediction model.
                   </p>
                 </div>
 
-                <div
-                  className="
-                    flex
-                    h-10
-                    w-10
-                    shrink-0
-                    items-center
-                    justify-center
-                    rounded-full
-                    border
-                    border-white/10
-                    bg-white/[0.02]
-                  "
-                >
-                  <CarFront className="h-5 w-5 text-white/50" />
-                </div>
+                <span className="text-xs uppercase tracking-[0.2em] text-white/20">
+                  01
+                </span>
               </div>
             </div>
+
+            {/* Form */}
 
             <div className="space-y-7 p-6">
               {/* Brand + Model */}
@@ -380,12 +380,13 @@ export function PredictionPage() {
                       updateField("model", event.target.value)
                     }
                     className="
+                      h-10
                       border-white/10
-                      bg-white/[0.03]
+                      bg-black/40
                       text-white
                       placeholder:text-white/25
-                      focus-visible:border-[#b11226]
-                      focus-visible:ring-[#b11226]/30
+                      focus-visible:border-red-500
+                      focus-visible:ring-red-500/20
                     "
                   />
                 </div>
@@ -410,12 +411,13 @@ export function PredictionPage() {
                       updateField("year", event.target.value)
                     }
                     className="
+                      h-10
                       border-white/10
-                      bg-white/[0.03]
+                      bg-black/40
                       text-white
                       placeholder:text-white/25
-                      focus-visible:border-[#b11226]
-                      focus-visible:ring-[#b11226]/30
+                      focus-visible:border-red-500
+                      focus-visible:ring-red-500/20
                     "
                   />
                 </div>
@@ -436,27 +438,18 @@ export function PredictionPage() {
                         updateField("mileage", event.target.value)
                       }
                       className="
+                        h-10
                         border-white/10
-                        bg-white/[0.03]
+                        bg-black/40
                         pr-16
                         text-white
                         placeholder:text-white/25
-                        focus-visible:border-[#b11226]
-                        focus-visible:ring-[#b11226]/30
+                        focus-visible:border-red-500
+                        focus-visible:ring-red-500/20
                       "
                     />
 
-                    <span
-                      className="
-                        pointer-events-none
-                        absolute
-                        right-3
-                        top-1/2
-                        -translate-y-1/2
-                        text-xs
-                        text-white/30
-                      "
-                    >
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-white/30">
                       KM
                     </span>
                   </div>
@@ -502,27 +495,18 @@ export function PredictionPage() {
                         updateField("engineCapacity", event.target.value)
                       }
                       className="
+                        h-10
                         border-white/10
-                        bg-white/[0.03]
+                        bg-black/40
                         pr-14
                         text-white
                         placeholder:text-white/25
-                        focus-visible:border-[#b11226]
-                        focus-visible:ring-[#b11226]/30
+                        focus-visible:border-red-500
+                        focus-visible:ring-red-500/20
                       "
                     />
 
-                    <span
-                      className="
-                        pointer-events-none
-                        absolute
-                        right-3
-                        top-1/2
-                        -translate-y-1/2
-                        text-xs
-                        text-white/30
-                      "
-                    >
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-white/30">
                       CC
                     </span>
                   </div>
@@ -539,7 +523,7 @@ export function PredictionPage() {
 
               <Separator className="bg-white/10" />
 
-              {/* Dataset */}
+              {/* Dataset Information */}
 
               <div
                 className="
@@ -552,7 +536,7 @@ export function PredictionPage() {
                   p-4
                 "
               >
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#c52a40]" />
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
 
                 <div>
                   <p className="text-sm font-medium">Prediction data</p>
@@ -570,12 +554,13 @@ export function PredictionPage() {
                 <Button
                   size="lg"
                   className="
+                    h-11
                     flex-1
                     gap-2
-                    bg-[#b11226]
-                    text-white
-                    hover:bg-[#d01932]
-                    disabled:bg-[#b11226]/30
+                    bg-white
+                    text-black
+                    hover:bg-red-500
+                    hover:text-white
                   "
                   disabled={!isFormValid || isPredicting}
                   onClick={handlePredict}
@@ -609,13 +594,14 @@ export function PredictionPage() {
                   onClick={handleReset}
                   disabled={isPredicting}
                   className="
+                    h-11
                     gap-2
                     border-white/10
                     bg-transparent
-                    text-white/70
+                    text-white
                     hover:border-white/20
-                    hover:bg-white/5
-                    hover:text-white
+                    hover:bg-white
+                    hover:text-black
                   "
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -629,7 +615,7 @@ export function PredictionPage() {
               RESULT
           ================================================== */}
 
-          <div className="space-y-6">
+          <div className="space-y-5">
             {!result ? (
               <EmptyPredictionState />
             ) : (
@@ -643,19 +629,25 @@ export function PredictionPage() {
           HOW IT WORKS
       ====================================================== */}
 
-      <section className="border-t border-white/10">
-        <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
+      <section className="relative border-t border-white/10">
+        <div className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
           <div className="mb-10">
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-[#c52a40]">
-              How it works
-            </p>
+            <div className="mb-4 flex items-center gap-3">
+              <span className="h-px w-8 bg-red-500" />
 
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight">
-              From vehicle data to valuation.
+              <p className="text-xs uppercase tracking-[0.3em] text-red-400">
+                How it works
+              </p>
+            </div>
+
+            <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
+              From vehicle data
+              <br />
+              <span className="text-white/35">to valuation.</span>
             </h2>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-3">
             <ProcessCard
               number="01"
               icon={<CarFront className="h-5 w-5" />}
@@ -718,7 +710,7 @@ function SelectField({
             rounded-md
             border
             border-white/10
-            bg-white/[0.03]
+            bg-black/40
             px-3
             py-2
             pr-10
@@ -726,9 +718,9 @@ function SelectField({
             text-white
             outline-none
             transition-colors
-            focus:border-[#b11226]
+            focus:border-red-500
             focus:ring-[3px]
-            focus:ring-[#b11226]/20
+            focus:ring-red-500/20
           "
         >
           <option value="" className="bg-[#0b0b0b]">
@@ -773,10 +765,11 @@ function EmptyPredictionState() {
         items-center
         justify-center
         border-white/10
-        bg-[#0b0b0b]
+        bg-white/[0.035]
         p-8
         text-center
         text-white
+        backdrop-blur-xl
       "
     >
       <div
@@ -792,7 +785,7 @@ function EmptyPredictionState() {
           bg-white/[0.02]
         "
       >
-        <Gauge className="h-7 w-7 text-white/40" />
+        <Gauge className="h-7 w-7 text-red-400" />
       </div>
 
       <h2 className="mt-6 text-xl font-semibold">
@@ -823,12 +816,15 @@ type PredictionResultCardProps = {
 function PredictionResultCard({ result }: PredictionResultCardProps) {
   return (
     <>
+      {/* Estimated Value */}
+
       <Card
         className="
           overflow-hidden
           border-white/10
-          bg-[#0b0b0b]
+          bg-white/[0.035]
           text-white
+          backdrop-blur-xl
         "
       >
         <div className="border-b border-white/10 p-6">
@@ -844,11 +840,10 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
             <Badge
               className="
                 gap-1.5
-                rounded-full
                 border
-                border-[#b11226]/30
-                bg-[#b11226]/10
-                text-[#ef4760]
+                border-red-500/20
+                bg-red-500/10
+                text-red-300
               "
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
@@ -865,6 +860,7 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
           <div className="mt-8">
             <div className="mb-3 flex items-center justify-between text-xs text-white/40">
               <span>{formatMillions(result.minPrice)}</span>
+
               <span>{formatMillions(result.maxPrice)}</span>
             </div>
 
@@ -876,7 +872,7 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
                   right-[8%]
                   h-2
                   rounded-full
-                  bg-[#b11226]/30
+                  bg-red-500/20
                 "
               />
 
@@ -892,9 +888,9 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
                   rounded-full
                   border-4
                   border-[#0b0b0b]
-                  bg-[#d01932]
+                  bg-red-500
                   shadow-lg
-                  shadow-[#b11226]/40
+                  shadow-red-500/30
                 "
               />
             </div>
@@ -911,9 +907,10 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
       <Card
         className="
           border-white/10
-          bg-[#0b0b0b]
+          bg-white/[0.035]
           p-6
           text-white
+          backdrop-blur-xl
         "
       >
         <div className="flex items-center justify-between">
@@ -933,7 +930,7 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
             className="
               h-full
               rounded-full
-              bg-[#b11226]
+              bg-red-500
               transition-all
             "
             style={{
@@ -953,9 +950,10 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
       <Card
         className="
           border-white/10
-          bg-[#0b0b0b]
+          bg-white/[0.035]
           p-6
           text-white
+          backdrop-blur-xl
         "
       >
         <div className="flex items-center gap-3">
@@ -972,7 +970,7 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
               bg-white/[0.02]
             "
           >
-            <BarChart3 className="h-4 w-4 text-white/60" />
+            <BarChart3 className="h-4 w-4 text-red-400" />
           </div>
 
           <div>
@@ -989,25 +987,37 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
         <div className="space-y-4">
           <BreakdownRow
             label="Base market value"
-            value={formatPrice(7_500_000)}
+            value={formatPrice(result.breakdown.basePrice)}
           />
 
           <BreakdownRow
             label="Vehicle age adjustment"
-            value="+ Rs. 1,080,000"
-            positive
+            value={
+              result.breakdown.yearAdjustment >= 0
+                ? `+ ${formatPrice(result.breakdown.yearAdjustment)}`
+                : formatPrice(result.breakdown.yearAdjustment)
+            }
+            positive={result.breakdown.yearAdjustment > 0}
           />
 
           <BreakdownRow
-            label="Mileage adjustment"
-            value="+ Rs. 275,000"
-            positive
+            label="Mileage / engine adjustment"
+            value={
+              result.breakdown.mileageAdjustment >= 0
+                ? `+ ${formatPrice(result.breakdown.mileageAdjustment)}`
+                : formatPrice(result.breakdown.mileageAdjustment)
+            }
+            positive={result.breakdown.mileageAdjustment > 0}
           />
 
           <BreakdownRow
             label="Condition adjustment"
-            value="+ Rs. 850,000"
-            positive
+            value={
+              result.breakdown.conditionAdjustment >= 0
+                ? `+ ${formatPrice(result.breakdown.conditionAdjustment)}`
+                : formatPrice(result.breakdown.conditionAdjustment)
+            }
+            positive={result.breakdown.conditionAdjustment > 0}
           />
 
           <Separator className="bg-white/10" />
@@ -1050,7 +1060,7 @@ function BreakdownRow({ label, value, positive, strong }: BreakdownRowProps) {
           strong
             ? "text-sm font-semibold text-white"
             : positive
-              ? "text-sm font-medium text-[#ef4760]"
+              ? "text-sm font-medium text-red-400"
               : "text-sm text-white/40"
         }
       >
@@ -1076,13 +1086,14 @@ function ProcessCard({ number, icon, title, description }: ProcessCardProps) {
     <Card
       className="
         border-white/10
-        bg-[#0b0b0b]
+        bg-white/[0.035]
         p-6
         text-white
         transition
-        duration-300
-        hover:border-[#b11226]/30
-        hover:bg-[#0e0e0e]
+        duration-500
+        hover:-translate-y-1
+        hover:border-red-500/30
+        hover:bg-white/[0.055]
       "
     >
       <div className="flex items-center justify-between">
@@ -1097,7 +1108,7 @@ function ProcessCard({ number, icon, title, description }: ProcessCardProps) {
             border
             border-white/10
             bg-white/[0.02]
-            text-[#ef4760]
+            text-red-400
           "
         >
           {icon}
