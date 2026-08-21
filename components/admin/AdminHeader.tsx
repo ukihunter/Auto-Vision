@@ -8,7 +8,7 @@ type AdminHeaderProps = {
 
 export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 h-20 border-b border-white/[0.07] bg-[#050505]/90 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 h-20 border-b border-white/[0.07] bg-[#050505]/90 backdrop-blur-xl opacity-70">
       <div className="flex h-full items-center justify-between px-5 sm:px-8">
         {/* Mobile menu */}
         <button

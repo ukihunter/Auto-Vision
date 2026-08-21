@@ -17,6 +17,7 @@ import {
   Trash2,
   X,
   AlertCircle,
+  Menu,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -163,7 +164,7 @@ const bodyTypes = ["All", "Sedan", "Coupe", "SUV", "Hatchback"];
 
 export function VehicleManagement() {
   const [vehicles, setVehicles] = useState(initialVehicles);
-
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"All" | VehicleStatus>("All");
   const [bodyType, setBodyType] = useState("All");
@@ -255,29 +256,41 @@ export function VehicleManagement() {
   };
 
   return (
-    <main className="min-h-screen bg-[#050505] text-white">
+    <main className="min-h-screen overflow-x-hidden bg-[#050505] text-white">
       <div className="flex min-h-screen">
-        <AdminSidebar />
+        <AdminSidebar
+          mobileOpen={mobileOpen}
+          onClose={() => setMobileOpen(false)}
+        />
 
-        <div className="min-w-0 flex-1">
-          {/* Background glow */}
-          <div className="pointer-events-none fixed inset-0 overflow-hidden">
-            <div className="absolute left-1/2 top-[-300px] h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-red-900/20 blur-[160px]" />
-          </div>
-
-          {/* Header */}
+        <div className="min-h-screen w-full lg:ml-72">
           <header className="relative z-20 border-b border-white/[0.07]">
-            <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between px-6 lg:px-10">
-              <div className="flex items-center gap-5">
+            <div className="mx-auto flex h-20 w-full max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-10">
+              {/* Background glow */}
+              <div className="pointer-events-none fixed inset-0 overflow-hidden">
+                <div className="absolute left-1/2 top-[-300px] h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-red-900/20 blur-[160px]" />
+              </div>
+
+              <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+                {/* Mobile menu */}
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(true)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.03] text-white/70 hover:bg-white/10 lg:hidden"
+                  aria-label="Open navigation"
+                >
+                  <Menu className="h-5 w-5" />
+                </button>
+
                 <Link
                   href="/admin"
-                  className="flex h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-white/[0.03] transition hover:border-red-500/30 hover:bg-red-500/10"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.03] transition hover:border-red-500/30 hover:bg-red-500/10"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </Link>
 
-                <div>
-                  <p className="text-sm font-semibold tracking-[0.25em]">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold tracking-[0.25em]">
                     AUTO-VISION
                   </p>
 
@@ -287,10 +300,11 @@ export function VehicleManagement() {
                 </div>
               </div>
 
-              <Link href="/admin/vehicles/new">
+              <Link href="/admin/vehicles/new" className="shrink-0">
                 <Button className="gap-2 bg-white text-black hover:bg-red-500 hover:text-white">
                   <Plus className="h-4 w-4" />
-                  Add Vehicle
+
+                  <span className="hidden sm:inline">Add Vehicle</span>
                 </Button>
               </Link>
             </div>
@@ -320,7 +334,7 @@ export function VehicleManagement() {
               </div>
 
               {/* Statistics */}
-              <div className="grid grid-cols-3 overflow-hidden rounded-xl border border-white/10 bg-white/[0.025]">
+              <div className="grid w-full grid-cols-3 overflow-hidden rounded-xl border border-white/10 bg-white/[0.025]">
                 <Stat label="Total" value={vehicles.length} />
 
                 <Stat
@@ -689,16 +703,19 @@ function MobileVehicleCard({
   onDelete: () => void;
 }) {
   return (
-    <div className="p-5">
-      <div className="flex gap-4">
+    <div className="p-4 sm:p-5">
+      {/* Vehicle Header */}
+      <div className="flex min-w-0 gap-3 sm:gap-4">
+        {/* Checkbox */}
         <input
           type="checkbox"
           checked={selected}
           onChange={onToggle}
-          className="mt-1 h-4 w-4 accent-red-500"
+          className="mt-1 h-4 w-4 shrink-0 accent-red-500"
         />
 
-        <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-black">
+        {/* Image */}
+        <div className="h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-black sm:h-20 sm:w-28">
           <img
             src={vehicle.image}
             alt={`${vehicle.brand} ${vehicle.model}`}
@@ -706,34 +723,41 @@ function MobileVehicleCard({
           />
         </div>
 
+        {/* Vehicle Information */}
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            {/* ID */}
+            <p className="text-[8px] uppercase tracking-[0.18em] text-white/30 sm:text-[9px] sm:tracking-[0.2em]">
+              {vehicle.id}
+            </p>
+            {/* Status */}
             <div>
-              <p className="text-[9px] uppercase tracking-[0.2em] text-white/30">
-                {vehicle.id}
-              </p>
-
-              <h3 className="mt-1 truncate text-sm font-medium">
-                {vehicle.brand} {vehicle.model}
-              </h3>
-
-              <p className="mt-1 text-xs text-white/30">
-                {vehicle.year} · {vehicle.bodyType}
-              </p>
+              <StatusBadge status={vehicle.status} />
             </div>
-
-            <StatusBadge status={vehicle.status} />
           </div>
+          <div className="ml-5 ">
+            {/* Name */}
+            <h3 className="  break-words text-sm font-medium leading-5">
+              {vehicle.brand} {vehicle.model}
+            </h3>
 
-          <p className="mt-3 text-sm font-medium text-red-400">
-            {formatPrice(vehicle.price)}
-          </p>
+            {/* Year / Body */}
+            <p className=" text-xs text-white/30">
+              {vehicle.year} · {vehicle.bodyType}
+            </p>
+
+            {/* Price */}
+            <p className=" text-sm font-medium text-red-400">
+              {formatPrice(vehicle.price)}
+            </p>
+          </div>
         </div>
       </div>
 
       <Separator className="my-4 bg-white/10" />
 
-      <div className="grid grid-cols-3 gap-4">
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-3">
         <MobileStat
           label="Mileage"
           value={`${(vehicle.mileage / 1000).toFixed(1)}K`}
@@ -744,27 +768,28 @@ function MobileVehicleCard({
         <MobileStat label="AI Score" value={`${vehicle.prediction}%`} />
       </div>
 
+      {/* Actions */}
       <div className="mt-5 flex gap-2">
         <Button
           variant="outline"
-          className="flex-1 border-white/10 bg-transparent text-white hover:bg-white/10"
+          className="min-w-0 flex-1 border-white/10 bg-transparent text-white hover:bg-white/10"
         >
-          <Eye className="mr-2 h-4 w-4" />
-          View
+          <Eye className="mr-2 h-4 w-4 shrink-0" />
+          <span>View</span>
         </Button>
 
         <Button
           variant="outline"
-          className="flex-1 border-white/10 bg-transparent text-white hover:bg-white/10"
+          className="min-w-0 flex-1 border-white/10 bg-transparent text-white hover:bg-white/10"
         >
-          <Edit3 className="mr-2 h-4 w-4" />
-          Edit
+          <Edit3 className="mr-2 h-4 w-4 shrink-0" />
+          <span>Edit</span>
         </Button>
 
         <Button
           variant="outline"
           onClick={onDelete}
-          className="border-red-500/20 bg-transparent text-red-400 hover:bg-red-500 hover:text-white"
+          className="shrink-0 border-red-500/20 bg-transparent text-red-400 hover:bg-red-500 hover:text-white"
         >
           <Trash2 className="h-4 w-4" />
         </Button>
@@ -772,19 +797,20 @@ function MobileVehicleCard({
     </div>
   );
 }
-
 /* ============================================================
    STAT
 ============================================================ */
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="min-w-[90px] border-r border-white/10 px-5 py-4 last:border-r-0">
-      <p className="text-[9px] uppercase tracking-[0.2em] text-white/25">
+    <div className="relative min-w-0 px-3 py-3 text-center sm:px-5 sm:py-4">
+      <p className="truncate text-[8px] uppercase tracking-[0.12em] text-white/30 sm:text-[9px] sm:tracking-[0.2em]">
         {label}
       </p>
 
-      <p className="mt-1 text-xl font-semibold">{value}</p>
+      <p className="mt-1 text-lg font-semibold leading-none sm:text-xl">
+        {value}
+      </p>
     </div>
   );
 }
@@ -905,8 +931,8 @@ function ActionButton({
 
 function MobileStat({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-[9px] uppercase tracking-[0.15em] text-white/25">
+    <div className="min-w-0">
+      <p className="whitespace-nowrap text-[8px] uppercase tracking-[0.1em] text-white/25 sm:text-[9px] sm:tracking-[0.15em]">
         {label}
       </p>
 

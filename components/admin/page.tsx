@@ -16,6 +16,10 @@ import { StatCard } from "@/components/admin/StatCard";
 export default function AdminDashboardPage() {
   return (
     <AdminLayout>
+      {/* Background glow */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute left-1/2 top-[-300px] h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-red-900/20 blur-[160px]" />
+      </div>
       <div className="mx-auto max-w-[1600px] px-5 py-8 sm:px-8 lg:px-10">
         {/* Page header */}
         <div className="mb-8">
