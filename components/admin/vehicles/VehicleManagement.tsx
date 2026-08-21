@@ -334,7 +334,7 @@ export function VehicleManagement() {
               </div>
 
               {/* Statistics */}
-              <div className="grid w-full grid-cols-3 overflow-hidden rounded-xl border border-white/10 bg-white/[0.025]">
+              <div className="grid  grid-cols-3 overflow-hidden rounded-xl border border-white/10 bg-white/[0.025]">
                 <Stat label="Total" value={vehicles.length} />
 
                 <Stat
