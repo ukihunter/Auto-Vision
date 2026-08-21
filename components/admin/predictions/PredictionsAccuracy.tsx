@@ -12,6 +12,7 @@ import {
   CircleAlert,
   Clock3,
   Gauge,
+  Menu,
   Search,
   TrendingDown,
   TrendingUp,
@@ -270,7 +271,7 @@ export default function PredictionAccuracyPage() {
                   onClick={() => setMobileOpen(true)}
                   className="flex h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-white/[0.03] lg:hidden"
                 >
-                  <BarChart3 className="h-4 w-4" />
+                  <Menu className="h-4 w-4" />
                 </button>
 
                 <Link
@@ -291,15 +292,7 @@ export default function PredictionAccuracyPage() {
                 </div>
               </div>
 
-              <div className="hidden items-center gap-3 sm:flex">
-                <div className="flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-
-                  <span className="text-[9px] uppercase tracking-[0.15em] text-emerald-400">
-                    Model Operational
-                  </span>
-                </div>
-              </div>
+              <div className="hidden items-center gap-3 sm:flex"></div>
             </div>
           </header>
 

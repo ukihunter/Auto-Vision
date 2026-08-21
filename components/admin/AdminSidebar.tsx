@@ -300,24 +300,24 @@ export function AdminSidebar({ mobileOpen, onClose }: AdminSidebarProps) {
                 href={item.href}
                 onClick={onClose}
                 className={`
-                  group flex h-11 items-center gap-3 rounded-lg px-3
-                  text-sm transition
-                  ${
-                    active
-                      ? "bg-white/[0.05] text-white"
-                      : "text-white/45 hover:bg-white/[0.04] hover:text-white"
-                  }
-                `}
+        group relative flex h-11 items-center gap-3 rounded-lg px-3
+        text-sm transition-all
+        ${
+          active
+            ? "bg-red-500/10 text-white"
+            : "text-white/45 hover:bg-white/[0.04] hover:text-white"
+        }
+      `}
               >
+                {active && (
+                  <span className="absolute left-0 h-5 w-[2px] rounded-full bg-red-500" />
+                )}
+
                 <Icon
                   className={`
-                    h-[17px] w-[17px]
-                    ${
-                      active
-                        ? "text-white"
-                        : "text-white/35 group-hover:text-white/70"
-                    }
-                  `}
+          h-[17px] w-[17px]
+          ${active ? "text-red-400" : "text-white/35 group-hover:text-white/70"}
+        `}
                 />
 
                 <span>{item.label}</span>
