@@ -10,6 +10,7 @@ import {
   Mail,
   User,
   Sparkles,
+  Shell,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -74,6 +75,16 @@ export function LoginPage() {
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#050505] text-white">
+      {/* Background video */}
+      <video
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="pointer-events-none fixed inset-0 z-0 h-full w-full object-cover opacity-20"
+      >
+        <source src="88481-606110665_medium.mp4" type="video/mp4" />
+      </video>
       {/* Background atmosphere */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute left-1/2 top-[-300px] h-[650px] w-[900px] -translate-x-1/2 rounded-full bg-red-900/20 blur-[170px]" />
@@ -110,7 +121,7 @@ export function LoginPage() {
               <div>
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/10">
-                    <Sparkles className="h-4 w-4 text-red-400" />
+                    <Shell className="h-4 w-4 text-white" />
                   </div>
 
                   <span className="text-xs uppercase tracking-[0.25em] text-red-400">
