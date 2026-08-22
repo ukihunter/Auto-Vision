@@ -1,51 +1,63 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
 
-const vehicles = [
-  {
-    id: "1",
-    brand: "Porsche",
-    model: "911 Carrera",
-    year: 2023,
-    price: "Rs. 42.5M",
-    status: "Active",
-    image:
-      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=400&auto=format&fit=crop",
-  },
-  {
-    id: "2",
-    brand: "BMW",
-    model: "M4 Competition",
-    year: 2022,
-    price: "Rs. 36.5M",
-    status: "Active",
-    image:
-      "https://images.unsplash.com/photo-1555215695-3004980ad54e?q=80&w=400&auto=format&fit=crop",
-  },
-  {
-    id: "3",
-    brand: "Mercedes-Benz",
-    model: "C-Class AMG",
-    year: 2023,
-    price: "Rs. 31.8M",
-    status: "Review",
-    image:
-      "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?q=80&w=400&auto=format&fit=crop",
-  },
-  {
-    id: "4",
-    brand: "Toyota",
-    model: "GR Supra",
-    year: 2022,
-    price: "Rs. 28.9M",
-    status: "Active",
-    image:
-      "https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?q=80&w=400&auto=format&fit=crop",
-  },
-];
+type Vehicle = {
+  id: string;
+  brand: string;
+  model: string;
+  year: number;
+  price: number;
+  status: "ACTIVE" | "DRAFT" | "ARCHIVED";
+  image: string | null;
+};
 
 export function RecentVehicles() {
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchRecentVehicles = async () => {
+      try {
+        setLoading(true);
+
+        const response = await fetch("/api/admin/vehicles", {
+          method: "GET",
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch vehicles");
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+          throw new Error(result.message || "Failed to fetch vehicles");
+        }
+
+        setVehicles(result.data.slice(0, 4));
+      } catch (error) {
+        console.error("Failed to fetch recent vehicles:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchRecentVehicles();
+  }, []);
+
+  const formatPrice = (price: number) => {
+    return `Rs. ${new Intl.NumberFormat("en-LK").format(price)}`;
+  };
+
+  const formatStatus = (status: Vehicle["status"]) => {
+    return status.charAt(0) + status.slice(1).toLowerCase();
+  };
+
   return (
     <div className="rounded-xl border border-white/[0.08] bg-white/[0.025]">
       <div className="flex items-center justify-between border-b border-white/[0.07] p-5">
@@ -65,45 +77,61 @@ export function RecentVehicles() {
       </div>
 
       <div className="divide-y divide-white/[0.06]">
-        {vehicles.map((vehicle) => (
-          <Link
-            key={vehicle.id}
-            href={`/admin/vehicles/${vehicle.id}`}
-            className="flex items-center gap-4 p-4 transition hover:bg-white/[0.025]"
-          >
-            <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md bg-black">
-              <Image
-                src={vehicle.image}
-                alt={`${vehicle.brand} ${vehicle.model}`}
-                fill
-                className="object-cover"
-                sizes="64px"
-              />
-            </div>
+        {loading ? (
+          <div className="p-5 text-xs text-white/30">Loading vehicles...</div>
+        ) : vehicles.length === 0 ? (
+          <div className="p-5 text-xs text-white/30">No vehicles found.</div>
+        ) : (
+          vehicles.map((vehicle) => (
+            <Link
+              key={vehicle.id}
+              href={`/admin/vehicles/${vehicle.id}`}
+              className="flex items-center gap-4 p-4 transition hover:bg-white/[0.025]"
+            >
+              <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-md bg-black">
+                {vehicle.image ? (
+                  <Image
+                    src={vehicle.image}
+                    alt={`${vehicle.brand} ${vehicle.model}`}
+                    fill
+                    className="object-cover"
+                    sizes="64px"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[9px] text-white/20">
+                    No image
+                  </div>
+                )}
+              </div>
 
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium">
-                {vehicle.brand} {vehicle.model}
-              </p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium">
+                  {vehicle.brand} {vehicle.model}
+                </p>
 
-              <p className="mt-1 text-[10px] text-white/25">{vehicle.year}</p>
-            </div>
+                <p className="mt-1 text-[10px] text-white/25">{vehicle.year}</p>
+              </div>
 
-            <div className="hidden text-right sm:block">
-              <p className="text-xs text-white/70">{vehicle.price}</p>
+              <div className="hidden text-right sm:block">
+                <p className="text-xs text-white/70">
+                  {formatPrice(vehicle.price)}
+                </p>
 
-              <span
-                className={`mt-1 inline-block text-[9px] ${
-                  vehicle.status === "Active"
-                    ? "text-emerald-400"
-                    : "text-yellow-400"
-                }`}
-              >
-                {vehicle.status}
-              </span>
-            </div>
-          </Link>
-        ))}
+                <span
+                  className={`mt-1 inline-block text-[9px] ${
+                    vehicle.status === "ACTIVE"
+                      ? "text-emerald-400"
+                      : vehicle.status === "DRAFT"
+                        ? "text-yellow-400"
+                        : "text-white/30"
+                  }`}
+                >
+                  {formatStatus(vehicle.status)}
+                </span>
+              </div>
+            </Link>
+          ))
+        )}
       </div>
     </div>
   );

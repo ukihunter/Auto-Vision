@@ -46,7 +46,42 @@ export default function AdminDashboardPage() {
 
     loadUserStats();
   }, []);
+  type VehicleStats = {
+    totalVehicles: number;
+    activeVehicles: number;
+    draftVehicles: number;
+    archivedVehicles: number;
+  };
 
+  const [vehicleStats, setVehicleStats] = useState<VehicleStats | null>(null);
+
+  useEffect(() => {
+    const loadStats = async () => {
+      try {
+        const response = await fetch("/api/admin/vehicles/stats", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to load dashboard statistics");
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+          throw new Error(
+            result.message || "Failed to load dashboard statistics",
+          );
+        }
+
+        setVehicleStats(result.data);
+      } catch (error) {
+        console.error("Failed to load dashboard statistics:", error);
+      }
+    };
+
+    loadStats();
+  }, []);
   return (
     <AdminLayout>
       {/* Background glow */}
@@ -93,7 +128,7 @@ export default function AdminDashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label="Total vehicles"
-            value="1,248"
+            value={vehicleStats?.totalVehicles.toLocaleString("en-LK") || "0"}
             description="Vehicles in database"
             change="+12.5%"
             icon={<CarFront className="h-5 w-5" />}
