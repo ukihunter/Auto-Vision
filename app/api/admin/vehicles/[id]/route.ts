@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { prisma } from "@/lib/prisma";
+import { cloudinary } from "@/lib/cloudinary";
 
 const VALID_STATUSES = ["ACTIVE", "DRAFT", "ARCHIVED"] as const;
 
@@ -18,10 +20,10 @@ function normalizeStatus(value: unknown): VehicleStatus {
 }
 
 /**
- * GET /api/admin/vehicles/:id
+ * GET /api/admin/vehicles/[id]
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: {
     params: Promise<{ id: string }>;
   },
@@ -63,7 +65,7 @@ export async function GET(
 }
 
 /**
- * PATCH /api/admin/vehicles/:id
+ * PATCH /api/admin/vehicles/[id]
  */
 export async function PATCH(
   request: NextRequest,
@@ -74,28 +76,14 @@ export async function PATCH(
   try {
     const { id } = await context.params;
 
-    const body = await request.json();
-
-    const {
-      brand,
-      model,
-      year,
-      price,
-      mileage,
-      fuel,
-      transmission,
-      bodyType,
-      condition,
-      status,
-      image,
-    } = body;
-
     // ---------------------------------------------------------
-    // Check vehicle exists
+    // Get existing vehicle
     // ---------------------------------------------------------
 
     const existingVehicle = await prisma.vehicle.findUnique({
-      where: { id },
+      where: {
+        id,
+      },
     });
 
     if (!existingVehicle) {
@@ -109,7 +97,25 @@ export async function PATCH(
     }
 
     // ---------------------------------------------------------
-    // Validate strings
+    // Read multipart/form-data
+    // ---------------------------------------------------------
+
+    const formData = await request.formData();
+
+    const brand = formData.get("brand");
+    const model = formData.get("model");
+    const year = formData.get("year");
+    const price = formData.get("price");
+    const mileage = formData.get("mileage");
+    const fuel = formData.get("fuel");
+    const transmission = formData.get("transmission");
+    const bodyType = formData.get("bodyType");
+    const condition = formData.get("condition");
+    const status = formData.get("status");
+    const image = formData.get("image");
+
+    // ---------------------------------------------------------
+    // Required string fields
     // ---------------------------------------------------------
 
     if (typeof brand !== "string" || !brand.trim()) {
@@ -167,6 +173,40 @@ export async function PATCH(
         {
           success: false,
           message: "Condition is required",
+        },
+        { status: 400 },
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Required numeric fields
+    // ---------------------------------------------------------
+
+    if (year === null || year === "") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Year is required",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (price === null || price === "") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Price is required",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (mileage === null || mileage === "") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Mileage is required",
         },
         { status: 400 },
       );
@@ -233,6 +273,85 @@ export async function PATCH(
     }
 
     // ---------------------------------------------------------
+    // Image handling
+    // ---------------------------------------------------------
+
+    let imageUrl = existingVehicle.image;
+
+    // A new image was selected
+    if (image instanceof File && image.size > 0) {
+      // Validate type
+      if (!image.type.startsWith("image/")) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Vehicle image must be an image file",
+          },
+          { status: 400 },
+        );
+      }
+
+      // Validate size
+      const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+      if (image.size > MAX_IMAGE_SIZE) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: "Vehicle image must be smaller than 5MB",
+          },
+          { status: 400 },
+        );
+      }
+
+      // -------------------------------------------------------
+      // Upload new image to Cloudinary
+      // -------------------------------------------------------
+
+      const bytes = await image.arrayBuffer();
+      const buffer = Buffer.from(bytes);
+
+      const uploadResult = await new Promise<{
+        secure_url: string;
+        public_id: string;
+      }>((resolve, reject) => {
+        const uploadStream = cloudinary.uploader.upload_stream(
+          {
+            folder: "auto-vision/vehicles",
+            resource_type: "image",
+          },
+          (error, result) => {
+            if (error) {
+              reject(error);
+              return;
+            }
+
+            if (!result?.secure_url || !result.public_id) {
+              reject(new Error("Cloudinary returned an invalid upload result"));
+              return;
+            }
+
+            resolve({
+              secure_url: result.secure_url,
+              public_id: result.public_id,
+            });
+          },
+        );
+
+        uploadStream.end(buffer);
+      });
+
+      imageUrl = uploadResult.secure_url;
+
+      // -------------------------------------------------------
+      // Optional:
+      // Delete old Cloudinary image
+      //
+      // We can add this later once we store public_id separately.
+      // -------------------------------------------------------
+    }
+
+    // ---------------------------------------------------------
     // Update vehicle
     // ---------------------------------------------------------
 
@@ -243,19 +362,15 @@ export async function PATCH(
       data: {
         brand: brand.trim(),
         model: model.trim(),
-
         year: parsedYear,
         price: parsedPrice,
         mileage: parsedMileage,
-
         fuel: fuel.trim(),
         transmission: transmission.trim(),
         bodyType: bodyType.trim(),
         condition: condition.trim(),
-
         status: normalizedStatus,
-
-        image: typeof image === "string" && image.trim() ? image.trim() : null,
+        image: imageUrl,
       },
     });
 
@@ -278,20 +393,16 @@ export async function PATCH(
 }
 
 /**
- * DELETE /api/admin/vehicles/:id
+ * DELETE /api/admin/vehicles/[id]
  */
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   context: {
     params: Promise<{ id: string }>;
   },
 ) {
   try {
     const { id } = await context.params;
-
-    // ---------------------------------------------------------
-    // Check vehicle exists
-    // ---------------------------------------------------------
 
     const existingVehicle = await prisma.vehicle.findUnique({
       where: {
@@ -308,10 +419,6 @@ export async function DELETE(
         { status: 404 },
       );
     }
-
-    // ---------------------------------------------------------
-    // Delete vehicle
-    // ---------------------------------------------------------
 
     await prisma.vehicle.delete({
       where: {

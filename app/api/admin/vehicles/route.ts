@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+
 import { prisma } from "@/lib/prisma";
+import { cloudinary } from "@/lib/cloudinary";
 
 const VALID_STATUSES = ["ACTIVE", "DRAFT", "ARCHIVED"] as const;
 
@@ -44,21 +46,19 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const formData = await request.formData();
 
-    const {
-      brand,
-      model,
-      year,
-      price,
-      mileage,
-      fuel,
-      transmission,
-      bodyType,
-      condition,
-      status,
-      image,
-    } = body;
+    const brand = formData.get("brand");
+    const model = formData.get("model");
+    const year = formData.get("year");
+    const price = formData.get("price");
+    const mileage = formData.get("mileage");
+    const fuel = formData.get("fuel");
+    const transmission = formData.get("transmission");
+    const bodyType = formData.get("bodyType");
+    const condition = formData.get("condition");
+    const status = formData.get("status");
+    const image = formData.get("image");
 
     // ---------------------------------------------------------
     // Required string fields
@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
     // Required numeric fields
     // ---------------------------------------------------------
 
-    if (year === undefined || year === null || year === "") {
+    if (year === null || year === "") {
       return NextResponse.json(
         {
           success: false,
@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (price === undefined || price === null || price === "") {
+    if (price === null || price === "") {
       return NextResponse.json(
         {
           success: false,
@@ -148,7 +148,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (mileage === undefined || mileage === null || mileage === "") {
+    if (mileage === null || mileage === "") {
       return NextResponse.json(
         {
           success: false,
@@ -219,6 +219,81 @@ export async function POST(request: NextRequest) {
     }
 
     // ---------------------------------------------------------
+    // Validate image
+    // ---------------------------------------------------------
+
+    if (!(image instanceof File) || image.size === 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vehicle image is required",
+        },
+        { status: 400 },
+      );
+    }
+
+    if (!image.type.startsWith("image/")) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vehicle image must be an image file",
+        },
+        { status: 400 },
+      );
+    }
+
+    const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+    if (image.size > MAX_IMAGE_SIZE) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vehicle image must be smaller than 5MB",
+        },
+        { status: 400 },
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Upload image to Cloudinary
+    // ---------------------------------------------------------
+
+    const bytes = await image.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+
+    const uploadResult = await new Promise<{
+      secure_url: string;
+      public_id: string;
+    }>((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: "auto-vision/vehicles",
+          resource_type: "image",
+        },
+        (error, result) => {
+          if (error) {
+            reject(error);
+            return;
+          }
+
+          if (!result?.secure_url || !result.public_id) {
+            reject(new Error("Cloudinary returned an invalid upload result"));
+            return;
+          }
+
+          resolve({
+            secure_url: result.secure_url,
+            public_id: result.public_id,
+          });
+        },
+      );
+
+      uploadStream.end(buffer);
+    });
+
+    const imageUrl = uploadResult.secure_url;
+
+    // ---------------------------------------------------------
     // Create vehicle
     // ---------------------------------------------------------
 
@@ -226,19 +301,17 @@ export async function POST(request: NextRequest) {
       data: {
         brand: brand.trim(),
         model: model.trim(),
-
         year: parsedYear,
         price: parsedPrice,
         mileage: parsedMileage,
-
         fuel: fuel.trim(),
         transmission: transmission.trim(),
         bodyType: bodyType.trim(),
         condition: condition.trim(),
-
         status: normalizedStatus,
 
-        image: typeof image === "string" && image.trim() ? image.trim() : null,
+        // Cloudinary URL
+        image: imageUrl,
       },
     });
 

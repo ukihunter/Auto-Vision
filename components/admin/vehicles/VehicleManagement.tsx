@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
+
 import Link from "next/link";
 
 import {
@@ -109,6 +116,7 @@ export function VehicleManagement() {
   const [saving, setSaving] = useState(false);
 
   const [mobileOpen, setMobileOpen] = useState(false);
+
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"All" | VehicleStatus>("All");
   const [bodyType, setBodyType] = useState("All");
@@ -123,8 +131,10 @@ export function VehicleManagement() {
   const [viewVehicle, setViewVehicle] = useState<Vehicle | null>(null);
 
   const [deleteVehicleId, setDeleteVehicleId] = useState<string | null>(null);
-
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   /*
    * ============================================================
@@ -132,7 +142,7 @@ export function VehicleManagement() {
    * ============================================================
    */
 
-  const fetchVehicles = async () => {
+  const fetchVehicles = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -154,11 +164,69 @@ export function VehicleManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchVehicles();
-  }, []);
+    void fetchVehicles();
+  }, [fetchVehicles]);
+
+  /*
+   * ============================================================
+   * IMAGE HANDLING
+   * ============================================================
+   */
+
+  const cleanupImagePreview = useCallback(() => {
+    if (imagePreview?.startsWith("blob:")) {
+      URL.revokeObjectURL(imagePreview);
+    }
+  }, [imagePreview]);
+
+  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      console.error("Invalid image type");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      console.error("Image must be smaller than 5MB");
+      event.target.value = "";
+      return;
+    }
+
+    cleanupImagePreview();
+
+    const previewUrl = URL.createObjectURL(file);
+
+    setImageFile(file);
+    setImagePreview(previewUrl);
+
+    /*
+     * The current API expects `image` to be a string URL.
+     *
+     * We intentionally do not send the File object to the API here
+     * because there is currently no upload endpoint in the supplied
+     * code.
+     *
+     * The selected file is therefore used for preview only.
+     */
+  };
+
+  const handleRemoveImage = () => {
+    cleanupImagePreview();
+
+    setImageFile(null);
+    setImagePreview(null);
+
+    updateForm("image", "");
+  };
 
   /*
    * ============================================================
@@ -211,13 +279,33 @@ export function VehicleManagement() {
    * ============================================================
    */
 
+  const updateForm = <K extends keyof VehicleFormData>(
+    key: K,
+    value: VehicleFormData[K],
+  ) => {
+    setForm((current) => ({
+      ...current,
+      [key]: value,
+    }));
+  };
+
   const openCreateModal = () => {
+    cleanupImagePreview();
+
+    setImageFile(null);
+    setImagePreview(null);
+
     setEditingVehicle(null);
     setForm(createEmptyForm());
     setFormOpen(true);
   };
 
   const openEditModal = (vehicle: Vehicle) => {
+    cleanupImagePreview();
+
+    setImageFile(null);
+    setImagePreview(vehicle.image || null);
+
     setEditingVehicle(vehicle);
 
     setForm({
@@ -238,21 +326,18 @@ export function VehicleManagement() {
   };
 
   const closeFormModal = () => {
-    if (saving) return;
+    if (saving) {
+      return;
+    }
+
+    cleanupImagePreview();
+
+    setImageFile(null);
+    setImagePreview(null);
 
     setFormOpen(false);
     setEditingVehicle(null);
     setForm(createEmptyForm());
-  };
-
-  const updateForm = <K extends keyof VehicleFormData>(
-    key: K,
-    value: VehicleFormData[K],
-  ) => {
-    setForm((current) => ({
-      ...current,
-      [key]: value,
-    }));
   };
 
   /*
@@ -262,12 +347,16 @@ export function VehicleManagement() {
    */
 
   const saveVehicle = async () => {
-    if (
-      !form.brand.trim() ||
-      !form.model.trim() ||
-      !form.price ||
-      !form.mileage
-    ) {
+    const brand = form.brand.trim();
+    const model = form.model.trim();
+
+    if (!brand || !model || !form.price || !form.mileage) {
+      return;
+    }
+
+    // Image is required when creating a vehicle
+    if (!editingVehicle && !imageFile) {
+      console.error("Vehicle image is required");
       return;
     }
 
@@ -280,7 +369,9 @@ export function VehicleManagement() {
       price < 0 ||
       !Number.isFinite(mileage) ||
       mileage < 0 ||
-      !Number.isFinite(year)
+      !Number.isInteger(year) ||
+      year < 1900 ||
+      year > new Date().getFullYear() + 1
     ) {
       return;
     }
@@ -288,19 +379,23 @@ export function VehicleManagement() {
     try {
       setSaving(true);
 
-      const payload = {
-        brand: form.brand.trim(),
-        model: form.model.trim(),
-        year,
-        price,
-        mileage,
-        fuel: form.fuel,
-        transmission: form.transmission,
-        bodyType: form.bodyType,
-        condition: form.condition,
-        status: form.status,
-        image: form.image.trim(),
-      };
+      const formData = new FormData();
+
+      formData.append("brand", brand);
+      formData.append("model", model);
+      formData.append("year", String(year));
+      formData.append("price", String(price));
+      formData.append("mileage", String(mileage));
+      formData.append("fuel", form.fuel);
+      formData.append("transmission", form.transmission);
+      formData.append("bodyType", form.bodyType);
+      formData.append("condition", form.condition);
+      formData.append("status", form.status);
+
+      // Send the actual File to the API
+      if (imageFile) {
+        formData.append("image", imageFile);
+      }
 
       const url = editingVehicle
         ? `/api/admin/vehicles/${editingVehicle.id}`
@@ -310,22 +405,15 @@ export function VehicleManagement() {
 
       const response = await fetch(url, {
         method,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
+        body: formData,
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => null);
 
       if (!response.ok) {
         throw new Error(result?.message || "Failed to save vehicle");
       }
 
-      /*
-       * Refresh from database.
-       * This keeps the UI synchronized with the actual DB.
-       */
       await fetchVehicles();
 
       closeFormModal();
@@ -381,7 +469,7 @@ export function VehicleManagement() {
         method: "DELETE",
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => null);
 
       if (!response.ok) {
         throw new Error(result?.message || "Failed to delete vehicle");
@@ -406,6 +494,10 @@ export function VehicleManagement() {
    */
 
   const deleteSelectedVehicles = async () => {
+    if (selectedVehicles.length === 0) {
+      return;
+    }
+
     try {
       await Promise.all(
         selectedVehicles.map(async (id) => {
@@ -428,9 +520,6 @@ export function VehicleManagement() {
     } catch (error) {
       console.error("Failed to delete selected vehicles:", error);
 
-      /*
-       * Reload from DB because some requests may have succeeded.
-       */
       await fetchVehicles();
     }
   };
@@ -442,6 +531,10 @@ export function VehicleManagement() {
    */
 
   const archiveSelectedVehicles = async () => {
+    if (selectedVehicles.length === 0) {
+      return;
+    }
+
     try {
       await Promise.all(
         selectedVehicles.map(async (id) => {
@@ -451,7 +544,11 @@ export function VehicleManagement() {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              status: "Archived",
+              /*
+               * FIX:
+               * VehicleStatus uses uppercase values.
+               */
+              status: "ARCHIVED",
             }),
           });
 
@@ -497,9 +594,11 @@ export function VehicleManagement() {
           mobileOpen={mobileOpen}
           onClose={() => setMobileOpen(false)}
         />
+
         <div className="pointer-events-none fixed inset-0 overflow-hidden">
           <div className="absolute left-1/2 top-[-300px] h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-red-900/20 blur-[160px]" />
         </div>
+
         <div className="min-h-screen w-full lg:ml-72">
           <header className="relative z-20 border-b border-white/[0.07]">
             <div className="mx-auto flex h-20 w-full max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-10">
@@ -536,6 +635,7 @@ export function VehicleManagement() {
                 className="shrink-0 gap-2 bg-white text-black hover:bg-red-500 hover:text-white"
               >
                 <Plus className="h-4 w-4" />
+
                 <span className="hidden sm:inline">Add Vehicle</span>
               </Button>
             </div>
@@ -657,6 +757,7 @@ export function VehicleManagement() {
                     </div>
 
                     <button
+                      type="button"
                       onClick={clearFilters}
                       className="flex items-center gap-2 text-xs uppercase tracking-wider text-white/50 transition hover:text-white"
                     >
@@ -723,10 +824,15 @@ export function VehicleManagement() {
                           </th>
 
                           <TableHeader>Vehicle</TableHeader>
+
                           <TableHeader>Price</TableHeader>
+
                           <TableHeader>Specifications</TableHeader>
+
                           <TableHeader>Condition</TableHeader>
+
                           <TableHeader>Status</TableHeader>
+
                           <TableHeader>Added</TableHeader>
 
                           <th className="px-5 py-4 text-right text-[9px] uppercase tracking-[0.2em] text-white/25">
@@ -765,7 +871,7 @@ export function VehicleManagement() {
                     ))}
                   </div>
 
-                  {!loading && filteredVehicles.length === 0 && (
+                  {filteredVehicles.length === 0 && (
                     <EmptyState
                       hasVehicles={vehicles.length > 0}
                       hasFilters={Boolean(
@@ -775,6 +881,7 @@ export function VehicleManagement() {
                       onAdd={openCreateModal}
                     />
                   )}
+
                   {filteredVehicles.length > 0 && (
                     <div className="flex flex-col gap-3 border-t border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                       <p className="text-xs text-white/30">
@@ -804,6 +911,10 @@ export function VehicleManagement() {
           editing={Boolean(editingVehicle)}
           form={form}
           saving={saving}
+          imageFile={imageFile}
+          imagePreview={imagePreview}
+          onImageChange={handleImageChange}
+          onRemoveImage={handleRemoveImage}
           onChange={updateForm}
           onClose={closeFormModal}
           onSubmit={saveVehicle}
@@ -837,9 +948,9 @@ export function VehicleManagement() {
       {bulkDeleteOpen && (
         <ConfirmModal
           title="Delete selected vehicles?"
-          description={`You are about to permanently delete ${selectedVehicles.length} selected vehicle${
-            selectedVehicles.length !== 1 ? "s" : ""
-          }.`}
+          description={`You are about to permanently delete ${
+            selectedVehicles.length
+          } selected vehicle${selectedVehicles.length !== 1 ? "s" : ""}.`}
           confirmLabel="Delete vehicles"
           danger
           onClose={() => setBulkDeleteOpen(false)}
@@ -1092,6 +1203,10 @@ function VehicleFormModal({
   editing,
   form,
   saving,
+  imageFile,
+  imagePreview,
+  onImageChange,
+  onRemoveImage,
   onChange,
   onClose,
   onSubmit,
@@ -1099,6 +1214,10 @@ function VehicleFormModal({
   editing: boolean;
   form: VehicleFormData;
   saving: boolean;
+  imageFile: File | null;
+  imagePreview: string | null;
+  onImageChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onRemoveImage: () => void;
   onChange: <K extends keyof VehicleFormData>(
     key: K,
     value: VehicleFormData[K],
@@ -1127,6 +1246,7 @@ function VehicleFormModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             disabled={saving}
             className="flex h-8 w-8 items-center justify-center rounded-md border border-white/10 text-white/40 hover:bg-white/10 hover:text-white disabled:opacity-40"
@@ -1232,13 +1352,69 @@ function VehicleFormModal({
             </FormField>
 
             <div className="sm:col-span-2">
-              <FormField label="Image URL">
-                <Input
-                  value={form.image}
-                  onChange={(event) => onChange("image", event.target.value)}
-                  placeholder="https://..."
-                  className="border-white/10 bg-black/40 text-white"
-                />
+              <FormField label="Vehicle Image">
+                <div className="space-y-4">
+                  {imagePreview ? (
+                    <div className="relative overflow-hidden rounded-xl border border-white/10 bg-black/40">
+                      <img
+                        src={imagePreview}
+                        alt="Vehicle preview"
+                        className="h-64 w-full object-cover"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={onRemoveImage}
+                        className="absolute right-3 top-3 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-sm text-white backdrop-blur transition hover:bg-red-500/80"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <label
+                      htmlFor="vehicle-image"
+                      className="flex h-64 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-black/30 transition hover:border-white/40 hover:bg-white/[0.03]"
+                    >
+                      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/10">
+                        <svg
+                          className="h-6 w-6 text-white/70"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={1.5}
+                            d="M3 16.5V19a2 2 0 002 2h14a2 2 0 002-2v-2.5M16 8l-4-4m0 0L8 8m4-4v12"
+                          />
+                        </svg>
+                      </div>
+
+                      <p className="text-sm font-medium text-white">
+                        Upload vehicle image
+                      </p>
+
+                      <p className="mt-1 text-xs text-white/40">
+                        PNG, JPG or WEBP · Max 5MB
+                      </p>
+
+                      <input
+                        id="vehicle-image"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={onImageChange}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+
+                  {imageFile && (
+                    <p className="text-xs text-white/40">
+                      Selected: {imageFile.name}
+                    </p>
+                  )}
+                </div>
               </FormField>
             </div>
           </div>
@@ -1303,6 +1479,7 @@ function VehicleViewModal({
           <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/20" />
 
           <button
+            type="button"
             onClick={onClose}
             className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white/70 backdrop-blur-md hover:bg-white hover:text-black"
             aria-label="Close"
@@ -1448,6 +1625,20 @@ function ModalShell({
   children: ReactNode;
   onClose: () => void;
 }) {
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm sm:p-6"
