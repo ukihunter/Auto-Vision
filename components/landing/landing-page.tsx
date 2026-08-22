@@ -12,6 +12,7 @@ export default function Home() {
   const { data: session, status } = useSession();
 
   const user = session?.user;
+
   return (
     <main className="min-h-screen overflow-hidden bg-[#050505] text-white">
       {/* Background atmosphere */}
@@ -74,7 +75,7 @@ export default function Home() {
               <div className="flex items-center gap-2">
                 {/* Profile */}
                 <Link
-                  href="/dashboard"
+                  href="/"
                   className="flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 transition hover:bg-white/[0.08]"
                 >
                   <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/10">
@@ -100,19 +101,20 @@ export default function Home() {
                       {user.role ?? "USER"}
                     </p>
                   </div>
+                  <div>
+                    {/* Logout */}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await signOut({ redirect: false });
+                        window.location.href = "/";
+                      }}
+                      className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.15em] text-white/60 transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
+                    >
+                      Logout
+                    </button>
+                  </div>
                 </Link>
-
-                {/* Logout */}
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await signOut({ redirect: false });
-                    window.location.href = "/";
-                  }}
-                  className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.15em] text-white/60 transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
-                >
-                  Logout
-                </button>
               </div>
             ) : (
               <Link
