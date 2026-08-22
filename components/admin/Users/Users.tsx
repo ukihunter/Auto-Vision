@@ -408,9 +408,9 @@ function UserFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/70 p-4 backdrop-blur-sm sm:p-6">
+    <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/90 p-4 backdrop-blur-md sm:p-6">
       <div className="flex min-h-full items-center justify-center">
-        <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0b] shadow-2xl">
+        <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-white/10 shadow-2xl">
           {/* Header */}
           <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-7 sm:py-6">
             <div className="min-w-0">

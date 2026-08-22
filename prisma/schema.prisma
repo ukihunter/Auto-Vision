@@ -65,3 +65,32 @@ model Session {
 
   @@index([userId])
 }
+
+model Vehicle {
+  id           String        @id @default(cuid())
+  brand        String
+  model        String
+  year         Int
+  price        Decimal       @db.Decimal(15, 2)
+  mileage      Int
+  fuel         String
+  transmission String
+  bodyType     String
+ condition     String?
+  status       VehicleStatus @default(DRAFT)
+  image        String
+
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([status])
+  @@index([brand])
+  @@index([bodyType])
+  @@index([createdAt])
+}
+
+enum VehicleStatus {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
