@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
+import { signOut, useSession } from "next-auth/react";
 
 import { Button } from "@/components/ui/button";
 
@@ -27,6 +28,8 @@ const navigation = [
 ];
 
 export function Navbar() {
+  const { data: session, status } = useSession();
+  const user = session?.user;
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -78,31 +81,66 @@ export function Navbar() {
         </nav>
 
         {/* Desktop CTA */}
-        <Link href="/login" className="hidden md:block">
-          <Button
-            variant="outline"
-            className="
-              border-white/20
-              bg-transparent
-              text-xs
-              uppercase
-              tracking-[0.15em]
-              text-white
-              transition
-              hover:border-red-500
-              hover:bg-red-500
-              hover:text-white
-            "
+        {user ? (
+          <div className="flex items-center gap-2">
+            {/* Profile */}
+            <Link
+              href="/"
+              className="flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 transition hover:bg-white/[0.08]"
+            >
+              <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/10">
+                {user.image ? (
+                  <img
+                    src={user.image}
+                    alt={user.name ?? "Profile"}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="text-xs font-semibold text-white">
+                    {user.name?.charAt(0).toUpperCase() ?? "U"}
+                  </span>
+                )}
+              </div>
+
+              <div className="hidden text-left sm:block">
+                <p className="text-xs font-medium text-white">
+                  {user.name ?? "User"}
+                </p>
+
+                <p className="text-[10px] uppercase tracking-[0.15em] text-white/40">
+                  {user.role ?? "USER"}
+                </p>
+              </div>
+              <div>
+                {/* Logout */}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await signOut({ redirect: false });
+                    window.location.href = "/";
+                  }}
+                  className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.15em] text-white/60 transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
+                >
+                  Logout
+                </button>
+              </div>
+            </Link>
+          </div>
+        ) : (
+          <Link
+            href="/login"
+            className="rounded-full bg-white px-5 py-2.5 text-xs font-medium uppercase tracking-[0.15em] text-black transition hover:bg-white/90"
           >
             Get Started
-          </Button>
-        </Link>
+          </Link>
+        )}
+      </div>
 
-        {/* Mobile Menu Button */}
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen((current) => !current)}
-          className="
+      {/* Mobile Menu Button */}
+      <button
+        type="button"
+        onClick={() => setMobileMenuOpen((current) => !current)}
+        className="
             flex
             h-10
             w-10
@@ -118,16 +156,15 @@ export function Navbar() {
             hover:bg-white/[0.06]
             md:hidden
           "
-          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileMenuOpen}
-        >
-          {mobileMenuOpen ? (
-            <X className="h-5 w-5" />
-          ) : (
-            <Menu className="h-5 w-5" />
-          )}
-        </button>
-      </div>
+        aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+        aria-expanded={mobileMenuOpen}
+      >
+        {mobileMenuOpen ? (
+          <X className="h-5 w-5" />
+        ) : (
+          <Menu className="h-5 w-5" />
+        )}
+      </button>
 
       {/* Mobile Navigation */}
       <div

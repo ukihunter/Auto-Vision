@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-
+import { signOut, useSession } from "next-auth/react";
 import {
   BarChart3,
   Bot,
@@ -68,8 +68,17 @@ const secondaryNavigation = [
     icon: Settings,
   },
 ];
+const handleLogout = async () => {
+  await signOut({
+    redirect: false,
+  });
 
+  window.location.href = "/";
+};
 export function AdminSidebar({ mobileOpen, onClose }: AdminSidebarProps) {
+  const { data: session, status } = useSession();
+
+  const user = session?.user;
   const pathname = usePathname();
 
   const isActive = (href: string) => {
@@ -348,6 +357,7 @@ export function AdminSidebar({ mobileOpen, onClose }: AdminSidebarProps) {
         <div className="border-t border-white/[0.08] p-3">
           <Button
             variant="ghost"
+            onClick={handleLogout}
             className="h-11 w-full justify-start gap-3 text-sm text-white/40 hover:bg-white/[0.04] hover:text-white"
           >
             <LogOut className="h-4 w-4" />

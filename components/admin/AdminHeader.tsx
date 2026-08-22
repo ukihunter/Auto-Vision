@@ -1,12 +1,16 @@
 "use client";
 
 import { Bell, Menu, Search } from "lucide-react";
+import { signOut, useSession } from "next-auth/react";
 
 type AdminHeaderProps = {
   onMenuClick: () => void;
 };
 
 export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
+  const { data: session, status } = useSession();
+
+  const user = session?.user;
   return (
     <header className="sticky top-0 z-30 h-20 border-b border-white/[0.07] bg-[#050505]/90 backdrop-blur-xl opacity-70">
       <div className="flex h-full items-center justify-between px-5 sm:px-8">
@@ -45,19 +49,38 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
 
           {/* Divider */}
           <div className="hidden h-8 w-px bg-white/[0.08] sm:block" />
+          {status === "loading" ? (
+            <div className="h-9 w-32 animate-pulse rounded-lg bg-white/5" />
+          ) : user ? (
+            <div className="flex items-center gap-3">
+              {/* Admin profile */}
+              <div className="flex items-center gap-3">
+                <div className="hidden text-right sm:block">
+                  <p className="text-xs font-medium text-white">
+                    Administrator
+                  </p>
 
-          {/* Admin profile */}
-          <div className="flex items-center gap-3">
-            <div className="hidden text-right sm:block">
-              <p className="text-xs font-medium text-white">Administrator</p>
+                  <p className="mt-0.5 text-[10px] text-white/30">
+                    {user.name}
+                  </p>
+                </div>
 
-              <p className="mt-0.5 text-[10px] text-white/30">Super Admin</p>
+                <div className="flex h-9 w-9 items-center justify-center rounded-full border border-red-500/20 bg-red-500/10 text-xs font-semibold text-red-400">
+                  {user.image ? (
+                    <img
+                      src={user.image}
+                      alt={user.name ?? "Administrator"}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-xs font-semibold text-red-400">
+                      {user.name?.charAt(0).toUpperCase() ?? "A"}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
-
-            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-red-500/20 bg-red-500/10 text-xs font-semibold text-red-400">
-              A
-            </div>
-          </div>
+          ) : null}
         </div>
       </div>
     </header>
