@@ -5,10 +5,13 @@ import { useState } from "react";
 
 import Link from "next/link";
 import { Footer } from "../layout/footer";
+import { signOut, useSession } from "next-auth/react";
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { data: session, status } = useSession();
 
+  const user = session?.user;
   return (
     <main className="min-h-screen overflow-hidden bg-[#050505] text-white">
       {/* Background atmosphere */}
@@ -67,13 +70,58 @@ export default function Home() {
             {/* <button className="rounded-full border border-white/15 px-5 py-2.5 text-xs uppercase tracking-[0.15em] text-white/75 transition hover:border-white/40 hover:text-white">
               Compare
             </button> */}
+            {user ? (
+              <div className="flex items-center gap-2">
+                {/* Profile */}
+                <Link
+                  href="/dashboard"
+                  className="flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 transition hover:bg-white/[0.08]"
+                >
+                  <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/10">
+                    {user.image ? (
+                      <img
+                        src={user.image}
+                        alt={user.name ?? "Profile"}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-xs font-semibold text-white">
+                        {user.name?.charAt(0).toUpperCase() ?? "U"}
+                      </span>
+                    )}
+                  </div>
 
-            <Link
-              href="/login"
-              className="rounded-full bg-white px-5 py-2.5 text-xs font-medium uppercase tracking-[0.15em] text-black transition hover:bg-white/90"
-            >
-              Get Started
-            </Link>
+                  <div className="hidden text-left sm:block">
+                    <p className="text-xs font-medium text-white">
+                      {user.name ?? "User"}
+                    </p>
+
+                    <p className="text-[10px] uppercase tracking-[0.15em] text-white/40">
+                      {user.role ?? "USER"}
+                    </p>
+                  </div>
+                </Link>
+
+                {/* Logout */}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await signOut({ redirect: false });
+                    window.location.href = "/";
+                  }}
+                  className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.15em] text-white/60 transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="rounded-full bg-white px-5 py-2.5 text-xs font-medium uppercase tracking-[0.15em] text-black transition hover:bg-white/90"
+              >
+                Get Started
+              </Link>
+            )}
           </div>
 
           {/* Mobile menu */}

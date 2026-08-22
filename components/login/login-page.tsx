@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { getSession, signIn } from "next-auth/react";
 import {
   ArrowRight,
   Eye,
@@ -22,6 +23,9 @@ import { Separator } from "@/components/ui/separator";
 type AuthMode = "login" | "register";
 
 export function LoginPage() {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
   const [mode, setMode] = useState<AuthMode>("login");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -41,21 +45,83 @@ export function LoginPage() {
     }));
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    // TODO:
-    // Connect this to your authentication API.
-    //
-    // Example:
-    //
-    // const response = await fetch("/api/auth/login", {
-    //   method: "POST",
-    //   headers: {
-    //     "Content-Type": "application/json",
-    //   },
-    //   body: JSON.stringify(form),
-    // });
+    try {
+      if (mode === "register") {
+        const response = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name: form.name,
+            email: form.email,
+            password: form.password,
+            confirmPassword: form.confirmPassword,
+          }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          alert(data.message ?? "Registration failed.");
+          return;
+        }
+
+        // Automatically sign the new user in.
+        const result = await signIn("credentials", {
+          email: form.email,
+          password: form.password,
+          redirect: false,
+        });
+
+        if (result?.error) {
+          alert(
+            "Account created, but automatic sign-in failed. Please sign in manually.",
+          );
+
+          setMode("login");
+          return;
+        }
+
+        // Get the authenticated user's session.
+        const session = await getSession();
+
+        if (session?.user?.role === "ADMIN") {
+          window.location.href = "/admin";
+        } else {
+          window.location.href = "/";
+        }
+
+        return;
+      }
+
+      // Normal login
+      const result = await signIn("credentials", {
+        email: form.email,
+        password: form.password,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        alert("Invalid email or password.");
+        return;
+      }
+
+      // Get the authenticated user's session.
+      const session = await getSession();
+
+      if (session?.user?.role === "ADMIN") {
+        window.location.href = "/admin";
+      } else {
+        window.location.href = "/";
+      }
+    } catch (error) {
+      console.error("Authentication error:", error);
+      alert("Something went wrong. Please try again.");
+    }
   };
 
   const switchMode = (newMode: AuthMode) => {
@@ -382,15 +448,27 @@ export function LoginPage() {
                     <span className="text-xs text-white/40">Remember me</span>
                   </label>
                 )}
-
+                {error && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-xs text-red-400"
+                  >
+                    {error}
+                  </div>
+                )}
                 {/* Submit */}
                 <Button
                   type="submit"
-                  className="h-12 w-full gap-2 bg-white text-black transition hover:bg-red-500 hover:text-white"
+                  disabled={loading}
+                  className="h-12 w-full gap-2 bg-white text-black transition hover:bg-red-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {mode === "login" ? "Sign in" : "Create account"}
+                  {loading
+                    ? "Please wait..."
+                    : mode === "login"
+                      ? "Sign in"
+                      : "Create account"}
 
-                  <ArrowRight className="h-4 w-4" />
+                  {!loading && <ArrowRight className="h-4 w-4" />}
                 </Button>
               </form>
 
@@ -410,6 +488,21 @@ export function LoginPage() {
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={loading}
+                  onClick={async () => {
+                    setError("");
+                    setLoading(true);
+
+                    try {
+                      await signIn("google", {
+                        callbackUrl: "/",
+                      });
+                    } catch (error) {
+                      console.error("Google sign-in error:", error);
+                      setError("Unable to sign in with Google.");
+                      setLoading(false);
+                    }
+                  }}
                   className="h-11 border-white/10 bg-white/[0.02] text-xs text-white/70 hover:bg-white hover:text-black"
                 >
                   Google
