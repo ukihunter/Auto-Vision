@@ -1,3 +1,4 @@
+"use client";
 import {
   Activity,
   BarChart3,
@@ -12,8 +13,40 @@ import { ActivityChart } from "@/components/admin/ActivityChart";
 import { RecentPredictions } from "@/components/admin/RecentPredictions";
 import { RecentVehicles } from "@/components/admin/RecentVehicles";
 import { StatCard } from "@/components/admin/StatCard";
+import { useEffect, useState } from "react";
+
+type UserStats = {
+  totalUsers: number;
+  activeUsers: number;
+  pendingUsers: number;
+  suspendedUsers: number;
+};
 
 export default function AdminDashboardPage() {
+  const [userStats, setUserStats] = useState<UserStats | null>(null);
+
+  useEffect(() => {
+    const loadUserStats = async () => {
+      try {
+        const response = await fetch("/api/admin/users/stats", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to load user statistics");
+        }
+
+        const data = await response.json();
+
+        setUserStats(data);
+      } catch (error) {
+        console.error("Failed to load user stats:", error);
+      }
+    };
+
+    loadUserStats();
+  }, []);
+
   return (
     <AdminLayout>
       {/* Background glow */}
@@ -84,9 +117,9 @@ export default function AdminDashboardPage() {
 
           <StatCard
             label="Registered users"
-            value="356"
-            description="Active platform users"
-            change="+6.8%"
+            value={userStats?.totalUsers.toString() || "0"}
+            description="Total users on platform"
+            change=""
             icon={<Users className="h-5 w-5" />}
           />
         </div>
