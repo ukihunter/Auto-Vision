@@ -51,6 +51,7 @@ export type VehicleMinAggregateOutputType = {
   condition: string | null
   status: $Enums.VehicleStatus | null
   image: string | null
+  description: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -68,6 +69,7 @@ export type VehicleMaxAggregateOutputType = {
   condition: string | null
   status: $Enums.VehicleStatus | null
   image: string | null
+  description: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -85,6 +87,7 @@ export type VehicleCountAggregateOutputType = {
   condition: number
   status: number
   image: number
+  description: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -116,6 +119,7 @@ export type VehicleMinAggregateInputType = {
   condition?: true
   status?: true
   image?: true
+  description?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -133,6 +137,7 @@ export type VehicleMaxAggregateInputType = {
   condition?: true
   status?: true
   image?: true
+  description?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -150,6 +155,7 @@ export type VehicleCountAggregateInputType = {
   condition?: true
   status?: true
   image?: true
+  description?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -254,6 +260,7 @@ export type VehicleGroupByOutputType = {
   condition: string | null
   status: $Enums.VehicleStatus
   image: string
+  description: string | null
   createdAt: Date
   updatedAt: Date
   _count: VehicleCountAggregateOutputType | null
@@ -294,6 +301,7 @@ export type VehicleWhereInput = {
   condition?: Prisma.StringNullableFilter<"Vehicle"> | string | null
   status?: Prisma.EnumVehicleStatusFilter<"Vehicle"> | $Enums.VehicleStatus
   image?: Prisma.StringFilter<"Vehicle"> | string
+  description?: Prisma.StringNullableFilter<"Vehicle"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Vehicle"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Vehicle"> | Date | string
 }
@@ -311,6 +319,7 @@ export type VehicleOrderByWithRelationInput = {
   condition?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   image?: Prisma.SortOrder
+  description?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _relevance?: Prisma.VehicleOrderByRelevanceInput
@@ -332,6 +341,7 @@ export type VehicleWhereUniqueInput = Prisma.AtLeast<{
   condition?: Prisma.StringNullableFilter<"Vehicle"> | string | null
   status?: Prisma.EnumVehicleStatusFilter<"Vehicle"> | $Enums.VehicleStatus
   image?: Prisma.StringFilter<"Vehicle"> | string
+  description?: Prisma.StringNullableFilter<"Vehicle"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Vehicle"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Vehicle"> | Date | string
 }, "id">
@@ -349,6 +359,7 @@ export type VehicleOrderByWithAggregationInput = {
   condition?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   image?: Prisma.SortOrder
+  description?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.VehicleCountOrderByAggregateInput
@@ -374,6 +385,7 @@ export type VehicleScalarWhereWithAggregatesInput = {
   condition?: Prisma.StringNullableWithAggregatesFilter<"Vehicle"> | string | null
   status?: Prisma.EnumVehicleStatusWithAggregatesFilter<"Vehicle"> | $Enums.VehicleStatus
   image?: Prisma.StringWithAggregatesFilter<"Vehicle"> | string
+  description?: Prisma.StringNullableWithAggregatesFilter<"Vehicle"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Vehicle"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Vehicle"> | Date | string
 }
@@ -391,6 +403,7 @@ export type VehicleCreateInput = {
   condition?: string | null
   status?: $Enums.VehicleStatus
   image: string
+  description?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -408,6 +421,7 @@ export type VehicleUncheckedCreateInput = {
   condition?: string | null
   status?: $Enums.VehicleStatus
   image: string
+  description?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -425,6 +439,7 @@ export type VehicleUpdateInput = {
   condition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumVehicleStatusFieldUpdateOperationsInput | $Enums.VehicleStatus
   image?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -442,6 +457,7 @@ export type VehicleUncheckedUpdateInput = {
   condition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumVehicleStatusFieldUpdateOperationsInput | $Enums.VehicleStatus
   image?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -459,6 +475,7 @@ export type VehicleCreateManyInput = {
   condition?: string | null
   status?: $Enums.VehicleStatus
   image: string
+  description?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -476,6 +493,7 @@ export type VehicleUpdateManyMutationInput = {
   condition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumVehicleStatusFieldUpdateOperationsInput | $Enums.VehicleStatus
   image?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -493,6 +511,7 @@ export type VehicleUncheckedUpdateManyInput = {
   condition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumVehicleStatusFieldUpdateOperationsInput | $Enums.VehicleStatus
   image?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -516,6 +535,7 @@ export type VehicleCountOrderByAggregateInput = {
   condition?: Prisma.SortOrder
   status?: Prisma.SortOrder
   image?: Prisma.SortOrder
+  description?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -539,6 +559,7 @@ export type VehicleMaxOrderByAggregateInput = {
   condition?: Prisma.SortOrder
   status?: Prisma.SortOrder
   image?: Prisma.SortOrder
+  description?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -556,6 +577,7 @@ export type VehicleMinOrderByAggregateInput = {
   condition?: Prisma.SortOrder
   status?: Prisma.SortOrder
   image?: Prisma.SortOrder
+  description?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -601,6 +623,7 @@ export type VehicleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   condition?: boolean
   status?: boolean
   image?: boolean
+  description?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["vehicle"]>
@@ -620,11 +643,12 @@ export type VehicleSelectScalar = {
   condition?: boolean
   status?: boolean
   image?: boolean
+  description?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type VehicleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "brand" | "model" | "year" | "price" | "mileage" | "fuel" | "transmission" | "bodyType" | "condition" | "status" | "image" | "createdAt" | "updatedAt", ExtArgs["result"]["vehicle"]>
+export type VehicleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "brand" | "model" | "year" | "price" | "mileage" | "fuel" | "transmission" | "bodyType" | "condition" | "status" | "image" | "description" | "createdAt" | "updatedAt", ExtArgs["result"]["vehicle"]>
 
 export type $VehiclePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Vehicle"
@@ -642,6 +666,7 @@ export type $VehiclePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     condition: string | null
     status: $Enums.VehicleStatus
     image: string
+    description: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["vehicle"]>
@@ -1025,6 +1050,7 @@ export interface VehicleFieldRefs {
   readonly condition: Prisma.FieldRef<"Vehicle", 'String'>
   readonly status: Prisma.FieldRef<"Vehicle", 'VehicleStatus'>
   readonly image: Prisma.FieldRef<"Vehicle", 'String'>
+  readonly description: Prisma.FieldRef<"Vehicle", 'String'>
   readonly createdAt: Prisma.FieldRef<"Vehicle", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Vehicle", 'DateTime'>
 }

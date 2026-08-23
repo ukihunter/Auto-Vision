@@ -59,6 +59,7 @@ export async function POST(request: NextRequest) {
     const condition = formData.get("condition");
     const status = formData.get("status");
     const image = formData.get("image");
+    const description = formData.get("description");
 
     // ---------------------------------------------------------
     // Required string fields
@@ -124,6 +125,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (typeof description !== "string" || !description.trim()) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Description is required",
+        },
+        { status: 400 },
+      );
+    }
     // ---------------------------------------------------------
     // Required numeric fields
     // ---------------------------------------------------------
@@ -309,6 +319,7 @@ export async function POST(request: NextRequest) {
         bodyType: bodyType.trim(),
         condition: condition.trim(),
         status: normalizedStatus,
+        description: description.trim(),
 
         // Cloudinary URL
         image: imageUrl,

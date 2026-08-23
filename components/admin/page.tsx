@@ -130,7 +130,7 @@ export default function AdminDashboardPage() {
             label="Total vehicles"
             value={vehicleStats?.totalVehicles.toLocaleString("en-LK") || "0"}
             description="Vehicles in database"
-            change="+12.5%"
+            change=""
             icon={<CarFront className="h-5 w-5" />}
           />
 

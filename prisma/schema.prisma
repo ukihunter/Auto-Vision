@@ -76,10 +76,10 @@ model Vehicle {
   fuel         String
   transmission String
   bodyType     String
- condition     String?
+  condition     String?
   status       VehicleStatus @default(DRAFT)
   image        String
-
+  description String? @db.Text
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 

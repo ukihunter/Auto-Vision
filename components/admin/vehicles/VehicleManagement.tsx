@@ -21,6 +21,7 @@ import {
   ChevronDown,
   Edit3,
   Eye,
+  Form,
   Menu,
   Plus,
   Search,
@@ -35,6 +36,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { Textarea } from "@/components/ui/textarea";
 
 type VehicleStatus = "ACTIVE" | "DRAFT" | "ARCHIVED";
 
@@ -52,6 +54,7 @@ type Vehicle = {
   status: VehicleStatus;
   image: string;
   createdAt: string;
+  description: string;
 };
 
 type VehicleFormData = {
@@ -66,6 +69,7 @@ type VehicleFormData = {
   condition: string;
   status: VehicleStatus;
   image: string;
+  description: string;
 };
 
 type SortType = "latest" | "price-low" | "price-high" | "year";
@@ -106,6 +110,7 @@ const createEmptyForm = (): VehicleFormData => ({
   condition: "Good",
   status: "DRAFT",
   image: "",
+  description: "",
 });
 
 const formatPrice = (price: number) => `Rs. ${(price / 1_000_000).toFixed(1)}M`;
@@ -320,6 +325,7 @@ export function VehicleManagement() {
       condition: vehicle.condition,
       status: vehicle.status,
       image: vehicle.image ?? "",
+      description: vehicle.description ?? "",
     });
 
     setFormOpen(true);
@@ -391,6 +397,7 @@ export function VehicleManagement() {
       formData.append("bodyType", form.bodyType);
       formData.append("condition", form.condition);
       formData.append("status", form.status);
+      formData.append("description", form.description);
 
       // Send the actual File to the API
       if (imageFile) {
@@ -400,14 +407,18 @@ export function VehicleManagement() {
       const url = editingVehicle
         ? `/api/admin/vehicles/${editingVehicle.id}`
         : "/api/admin/vehicles";
-
+      console.log("FORM DESCRIPTION:", JSON.stringify(form.description));
       const method = editingVehicle ? "PATCH" : "POST";
 
       const response = await fetch(url, {
         method,
         body: formData,
       });
+      console.log("DESCRIPTION STATE:", JSON.stringify(form.description));
 
+      for (const [key, value] of formData.entries()) {
+        console.log("FORM DATA:", key, value);
+      }
       const result = await response.json().catch(() => null);
 
       if (!response.ok) {
@@ -415,7 +426,11 @@ export function VehicleManagement() {
       }
 
       await fetchVehicles();
+      console.log("FORM DESCRIPTION:", JSON.stringify(form.description));
 
+      for (const [key, value] of formData.entries()) {
+        console.log(`${key}:`, value);
+      }
       closeFormModal();
     } catch (error) {
       console.error("Failed to save vehicle:", error);
@@ -1245,7 +1260,7 @@ function VehicleFormModal({
             </p>
           </div>
 
-          <button
+          {/* <button
             type="button"
             onClick={onClose}
             disabled={saving}
@@ -1253,7 +1268,7 @@ function VehicleFormModal({
             aria-label="Close"
           >
             <X className="h-4 w-4" />
-          </button>
+          </button> */}
         </div>
 
         <div className="overflow-y-auto px-6 py-6">
@@ -1348,6 +1363,17 @@ function VehicleFormModal({
                 value={form.status}
                 onChange={(value) => onChange("status", value as VehicleStatus)}
                 options={["ACTIVE", "DRAFT", "ARCHIVED"]}
+              />
+            </FormField>
+
+            <FormField label="Description">
+              <Textarea
+                value={form.description}
+                onChange={(event) =>
+                  onChange("description", event.target.value)
+                }
+                placeholder="Enter a description for the vehicle..."
+                className="min-h-32 resize-y border-white/10 bg-black/40 text-white"
               />
             </FormField>
 

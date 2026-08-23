@@ -113,6 +113,7 @@ export async function PATCH(
     const condition = formData.get("condition");
     const status = formData.get("status");
     const image = formData.get("image");
+    const description = formData.get("description");
 
     // ---------------------------------------------------------
     // Required string fields
@@ -173,6 +174,15 @@ export async function PATCH(
         {
           success: false,
           message: "Condition is required",
+        },
+        { status: 400 },
+      );
+    }
+    if (typeof description !== "string" || !description.trim()) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Description is required",
         },
         { status: 400 },
       );
@@ -371,6 +381,7 @@ export async function PATCH(
         condition: condition.trim(),
         status: normalizedStatus,
         image: imageUrl,
+        description: description.trim(),
       },
     });
 

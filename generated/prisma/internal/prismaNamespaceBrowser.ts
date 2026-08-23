@@ -131,6 +131,7 @@ export const VehicleScalarFieldEnum = {
   condition: 'condition',
   status: 'status',
   image: 'image',
+  description: 'description',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -199,7 +200,8 @@ export const VehicleOrderByRelevanceFieldEnum = {
   transmission: 'transmission',
   bodyType: 'bodyType',
   condition: 'condition',
-  image: 'image'
+  image: 'image',
+  description: 'description'
 } as const
 
 export type VehicleOrderByRelevanceFieldEnum = (typeof VehicleOrderByRelevanceFieldEnum)[keyof typeof VehicleOrderByRelevanceFieldEnum]

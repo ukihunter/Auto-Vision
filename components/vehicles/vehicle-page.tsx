@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useCallback, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Navbar } from "@/components/layout/navbar";
@@ -34,103 +34,13 @@ type Vehicle = {
   fuel: string;
   transmission: string;
   bodyType: string;
+  condition: string;
+  status: string;
+  description: string;
   image: string;
-  prediction: number;
-  condition: number;
+  createdAt: string;
+  updatedAt: string;
 };
-
-const vehicles: Vehicle[] = [
-  {
-    id: "1",
-    brand: "Porsche",
-    model: "911 Carrera",
-    year: 2023,
-    price: 42500000,
-    mileage: 8200,
-    fuel: "Petrol",
-    transmission: "Automatic",
-    bodyType: "Coupe",
-    image:
-      "https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=1600&auto=format&fit=crop",
-    prediction: 94,
-    condition: 96,
-  },
-  {
-    id: "2",
-    brand: "BMW",
-    model: "M4 Competition",
-    year: 2022,
-    price: 36500000,
-    mileage: 14200,
-    fuel: "Petrol",
-    transmission: "Automatic",
-    bodyType: "Coupe",
-    image:
-      "https://images.unsplash.com/photo-1555215695-3004980ad54e?q=80&w=1600&auto=format&fit=crop",
-    prediction: 91,
-    condition: 93,
-  },
-  {
-    id: "3",
-    brand: "Mercedes-Benz",
-    model: "C-Class AMG",
-    year: 2023,
-    price: 31800000,
-    mileage: 9700,
-    fuel: "Petrol",
-    transmission: "Automatic",
-    bodyType: "Sedan",
-    image:
-      "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?q=80&w=1600&auto=format&fit=crop",
-    prediction: 89,
-    condition: 91,
-  },
-  {
-    id: "4",
-    brand: "Toyota",
-    model: "GR Supra",
-    year: 2022,
-    price: 28900000,
-    mileage: 18300,
-    fuel: "Petrol",
-    transmission: "Automatic",
-    bodyType: "Coupe",
-    image:
-      "https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?q=80&w=1600&auto=format&fit=crop",
-    prediction: 87,
-    condition: 89,
-  },
-  {
-    id: "5",
-    brand: "Audi",
-    model: "RS5",
-    year: 2021,
-    price: 26400000,
-    mileage: 22600,
-    fuel: "Petrol",
-    transmission: "Automatic",
-    bodyType: "Coupe",
-    image:
-      "https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?q=80&w=1600&auto=format&fit=crop",
-    prediction: 84,
-    condition: 87,
-  },
-  {
-    id: "6",
-    brand: "Tesla",
-    model: "Model 3",
-    year: 2023,
-    price: 22400000,
-    mileage: 11900,
-    fuel: "Electric",
-    transmission: "Automatic",
-    bodyType: "Sedan",
-    image:
-      "https://images.unsplash.com/photo-1560958089-b8a1929cea89?q=80&w=1600&auto=format&fit=crop",
-    prediction: 92,
-    condition: 95,
-  },
-];
 
 const brands = [
   "All",
@@ -156,35 +66,87 @@ export function VehiclesPage() {
     "latest",
   );
 
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch vehicles
+  const fetchVehicles = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const response = await fetch("/api/admin/vehicles", {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(result?.message || "Failed to fetch vehicles");
+      }
+
+      console.log("VEHICLES API RESPONSE:", result);
+      console.log("VEHICLES DATA:", result?.data);
+
+      setVehicles(Array.isArray(result?.data) ? result.data : []);
+    } catch (error) {
+      console.error("Failed to load vehicles:", error);
+
+      setError(
+        error instanceof Error ? error.message : "Failed to load vehicles",
+      );
+
+      setVehicles([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchVehicles();
+  }, [fetchVehicles]);
+
+  // Filter vehicles
   const filteredVehicles = useMemo(() => {
-    let result = vehicles.filter((vehicle) => {
-      const searchMatch = `${vehicle.brand} ${vehicle.model}`
-        .toLowerCase()
-        .includes(search.toLowerCase());
+    const normalizedSearch = search.trim().toLowerCase();
+
+    const result = vehicles.filter((vehicle) => {
+      const brand = String(vehicle.brand ?? "").trim();
+      const model = String(vehicle.model ?? "").trim();
+      const bodyType = String(vehicle.bodyType ?? "").trim();
+
+      const searchMatch =
+        !normalizedSearch ||
+        `${brand} ${model}`.toLowerCase().includes(normalizedSearch);
 
       const brandMatch =
-        selectedBrand === "All" || vehicle.brand === selectedBrand;
+        selectedBrand === "All" ||
+        brand.toLowerCase() === selectedBrand.toLowerCase();
 
       const bodyMatch =
-        selectedBodyType === "All" || vehicle.bodyType === selectedBodyType;
+        selectedBodyType === "All" ||
+        bodyType.toLowerCase() === selectedBodyType.toLowerCase();
 
       return searchMatch && brandMatch && bodyMatch;
     });
 
+    // Sort a copy so we don't mutate the filtered array unnecessarily.
     if (sort === "price-low") {
-      result = [...result].sort((a, b) => a.price - b.price);
+      return [...result].sort((a, b) => Number(a.price) - Number(b.price));
     }
 
     if (sort === "price-high") {
-      result = [...result].sort((a, b) => b.price - a.price);
+      return [...result].sort((a, b) => Number(b.price) - Number(a.price));
     }
 
-    if (sort === "latest") {
-      result = [...result].sort((a, b) => b.year - a.year);
-    }
-
-    return result;
-  }, [search, selectedBrand, selectedBodyType, sort]);
+    return [...result].sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  }, [vehicles, search, selectedBrand, selectedBodyType, sort]);
 
   const clearFilters = () => {
     setSearch("");
@@ -193,6 +155,23 @@ export function VehiclesPage() {
     setSort("latest");
   };
 
+  const brands = useMemo(() => {
+    const uniqueBrands = Array.from(
+      new Set(vehicles.map((vehicle) => vehicle.brand?.trim()).filter(Boolean)),
+    );
+
+    return ["All", ...uniqueBrands];
+  }, [vehicles]);
+
+  const bodyTypes = useMemo(() => {
+    const uniqueBodyTypes = Array.from(
+      new Set(
+        vehicles.map((vehicle) => vehicle.bodyType?.trim()).filter(Boolean),
+      ),
+    );
+
+    return ["All", ...uniqueBodyTypes];
+  }, [vehicles]);
   return (
     <main className="min-h-screen bg-[#050505] text-white">
       {/* Background glow */}
@@ -387,14 +366,6 @@ function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
 
-        {/* AI score */}
-        <div className="absolute left-4 top-4">
-          <Badge className="border border-red-500/20 bg-red-500/15 text-red-300 backdrop-blur-md">
-            <Sparkles className="mr-1.5 h-3 w-3" />
-            {vehicle.prediction}% AI Match
-          </Badge>
-        </div>
-
         {/* Like */}
         <button
           onClick={() => setLiked((value) => !value)}
@@ -409,10 +380,10 @@ function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
         {/* Condition */}
         <div className="absolute bottom-4 left-4">
           <span className="text-[10px] uppercase tracking-[0.2em] text-white/50">
-            AI Condition
+            Condition
           </span>
 
-          <div className="mt-1 text-sm font-medium">
+          <div className="mt-1 text-sm font-medium text-white/60">
             {vehicle.condition}/100
           </div>
         </div>
@@ -426,7 +397,7 @@ function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
               {vehicle.brand}
             </p>
 
-            <h3 className="mt-1 text-xl font-medium tracking-tight">
+            <h3 className="mt-1 text-xl font-medium tracking-tight  text-white">
               {vehicle.model}
             </h3>
           </div>
