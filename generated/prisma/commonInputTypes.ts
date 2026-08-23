@@ -267,6 +267,23 @@ export type EnumVehicleStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumVehicleStatusFilter<$PrismaModel>
 }
 
+export type EnumAIMessageRoleFilter<$PrismaModel = never> = {
+  equals?: $Enums.AIMessageRole | Prisma.EnumAIMessageRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.AIMessageRole[]
+  notIn?: $Enums.AIMessageRole[]
+  not?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel> | $Enums.AIMessageRole
+}
+
+export type EnumAIMessageRoleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AIMessageRole | Prisma.EnumAIMessageRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.AIMessageRole[]
+  notIn?: $Enums.AIMessageRole[]
+  not?: Prisma.NestedEnumAIMessageRoleWithAggregatesFilter<$PrismaModel> | $Enums.AIMessageRole
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[]
@@ -535,6 +552,23 @@ export type NestedEnumVehicleStatusWithAggregatesFilter<$PrismaModel = never> = 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumVehicleStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumVehicleStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumAIMessageRoleFilter<$PrismaModel = never> = {
+  equals?: $Enums.AIMessageRole | Prisma.EnumAIMessageRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.AIMessageRole[]
+  notIn?: $Enums.AIMessageRole[]
+  not?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel> | $Enums.AIMessageRole
+}
+
+export type NestedEnumAIMessageRoleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AIMessageRole | Prisma.EnumAIMessageRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.AIMessageRole[]
+  notIn?: $Enums.AIMessageRole[]
+  not?: Prisma.NestedEnumAIMessageRoleWithAggregatesFilter<$PrismaModel> | $Enums.AIMessageRole
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel>
 }
 
 

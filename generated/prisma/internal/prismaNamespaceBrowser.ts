@@ -54,7 +54,9 @@ export const ModelName = {
   User: 'User',
   Account: 'Account',
   Session: 'Session',
-  Vehicle: 'Vehicle'
+  Vehicle: 'Vehicle',
+  AIConversation: 'AIConversation',
+  AIMessage: 'AIMessage'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -139,6 +141,30 @@ export const VehicleScalarFieldEnum = {
 export type VehicleScalarFieldEnum = (typeof VehicleScalarFieldEnum)[keyof typeof VehicleScalarFieldEnum]
 
 
+export const AIConversationScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  title: 'title',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AIConversationScalarFieldEnum = (typeof AIConversationScalarFieldEnum)[keyof typeof AIConversationScalarFieldEnum]
+
+
+export const AIMessageScalarFieldEnum = {
+  id: 'id',
+  conversationId: 'conversationId',
+  role: 'role',
+  content: 'content',
+  category: 'category',
+  responseTime: 'responseTime',
+  createdAt: 'createdAt'
+} as const
+
+export type AIMessageScalarFieldEnum = (typeof AIMessageScalarFieldEnum)[keyof typeof AIMessageScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -205,4 +231,23 @@ export const VehicleOrderByRelevanceFieldEnum = {
 } as const
 
 export type VehicleOrderByRelevanceFieldEnum = (typeof VehicleOrderByRelevanceFieldEnum)[keyof typeof VehicleOrderByRelevanceFieldEnum]
+
+
+export const AIConversationOrderByRelevanceFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  title: 'title'
+} as const
+
+export type AIConversationOrderByRelevanceFieldEnum = (typeof AIConversationOrderByRelevanceFieldEnum)[keyof typeof AIConversationOrderByRelevanceFieldEnum]
+
+
+export const AIMessageOrderByRelevanceFieldEnum = {
+  id: 'id',
+  conversationId: 'conversationId',
+  content: 'content',
+  category: 'category'
+} as const
+
+export type AIMessageOrderByRelevanceFieldEnum = (typeof AIMessageOrderByRelevanceFieldEnum)[keyof typeof AIMessageOrderByRelevanceFieldEnum]
 

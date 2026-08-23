@@ -1,6 +1,8 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+
+import { useEffect, useRef, useState } from "react";
 
 import {
   ArrowRight,
@@ -24,6 +26,11 @@ import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "../layout/footer";
+
+/* ============================================================
+   TYPES
+============================================================ */
+
 type MessageRole = "user" | "assistant";
 
 type ChatMessage = {
@@ -31,6 +38,42 @@ type ChatMessage = {
   role: MessageRole;
   content: string;
 };
+
+type ApiMessage = {
+  role: MessageRole;
+  content: string;
+};
+
+type ApiResponse = {
+  conversationId?: unknown;
+  message?: unknown;
+  category?: unknown;
+  responseTime?: unknown;
+  error?: unknown;
+};
+
+/* ============================================================
+   CONSTANTS
+============================================================ */
+
+const MAX_MESSAGE_LENGTH = 2000;
+const MAX_HISTORY_MESSAGES = 10;
+
+/* ============================================================
+   HELPERS
+============================================================ */
+
+function createMessageId(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
+
+/* ============================================================
+   INITIAL MESSAGE
+============================================================ */
 
 const initialMessages: ChatMessage[] = [
   {
@@ -40,6 +83,10 @@ const initialMessages: ChatMessage[] = [
       "Hello. I'm Auto-Vision AI. I can help you understand vehicles, compare models, estimate ownership considerations, explain inspection results, and answer questions about vehicle pricing.",
   },
 ];
+
+/* ============================================================
+   SUGGESTIONS
+============================================================ */
 
 const suggestions = [
   {
@@ -67,14 +114,50 @@ const suggestions = [
   },
 ];
 
+/* ============================================================
+   PAGE
+============================================================ */
+
 export function AIAssistantPage() {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
+
   const [input, setInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
+  const [conversationId, setConversationId] = useState<string | null>(null);
 
-  const canSend = input.trim().length > 0 && !isThinking;
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
 
-  async function handleSend(event?: FormEvent<HTMLFormElement>) {
+  const trimmedInput = input.trim();
+
+  const canSend =
+    trimmedInput.length > 0 &&
+    trimmedInput.length <= MAX_MESSAGE_LENGTH &&
+    !isThinking;
+
+  /* ==========================================================
+     AUTO SCROLL CHAT
+  ========================================================== */
+
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+
+    if (!container) {
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: "smooth",
+      });
+    });
+  }, [messages, isThinking]);
+
+  /* ==========================================================
+     SEND MESSAGE
+  ========================================================== */
+
+  async function handleSend(event?: FormEvent<HTMLFormElement>): Promise<void> {
     event?.preventDefault();
 
     const message = input.trim();
@@ -83,71 +166,163 @@ export function AIAssistantPage() {
       return;
     }
 
+    if (message.length > MAX_MESSAGE_LENGTH) {
+      return;
+    }
+
     const userMessage: ChatMessage = {
-      id: crypto.randomUUID(),
+      id: createMessageId(),
       role: "user",
       content: message,
     };
 
+    /*
+     * Include the current user message in the API history.
+     *
+     * Only send the latest messages to avoid unnecessarily
+     * large requests.
+     */
+    const conversation: ApiMessage[] = [...messages, userMessage]
+      .slice(-MAX_HISTORY_MESSAGES)
+      .map((item) => ({
+        role: item.role,
+        content: item.content,
+      }));
+
+    /*
+     * Immediately display the user's message.
+     */
     setMessages((current) => [...current, userMessage]);
     setInput("");
     setIsThinking(true);
 
-    /*
-     * Temporary mock response.
-     *
-     * Later replace this with:
-     *
-     * const response = await fetch("/api/ai-assistant", {
-     *   method: "POST",
-     *   headers: {
-     *     "Content-Type": "application/json",
-     *   },
-     *   body: JSON.stringify({
-     *     message,
-     *     messages,
-     *   }),
-     * });
-     *
-     * const data = await response.json();
-     *
-     * setMessages((current) => [
-     *   ...current,
-     *   {
-     *     id: crypto.randomUUID(),
-     *     role: "assistant",
-     *     content: data.message,
-     *   },
-     * ]);
-     */
+    try {
+      const response = await fetch("/api/ai-assistant", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message,
+          conversationId,
+          messages: conversation,
+        }),
+      });
 
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+      let data: ApiResponse;
 
-    const response = generateMockResponse(message);
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("The server returned an invalid response.");
+      }
 
-    const assistantMessage: ChatMessage = {
-      id: crypto.randomUUID(),
-      role: "assistant",
-      content: response,
-    };
+      if (!response.ok) {
+        const serverError =
+          typeof data.error === "string"
+            ? data.error
+            : "Failed to get AI response.";
 
-    setMessages((current) => [...current, assistantMessage]);
-    setIsThinking(false);
+        throw new Error(serverError);
+      }
+
+      if (
+        typeof data.message !== "string" ||
+        data.message.trim().length === 0
+      ) {
+        throw new Error("Invalid AI response.");
+      }
+
+      /*
+       * Store the conversation ID returned by the API.
+       */
+      if (
+        typeof data.conversationId === "string" &&
+        data.conversationId.length > 0
+      ) {
+        setConversationId(data.conversationId);
+      }
+
+      const assistantMessage: ChatMessage = {
+        id: createMessageId(),
+        role: "assistant",
+        content: data.message.trim(),
+      };
+
+      setMessages((current) => [...current, assistantMessage]);
+    } catch (error) {
+      console.error("AI assistant error:", error);
+
+      const errorMessage: ChatMessage = {
+        id: createMessageId(),
+        role: "assistant",
+        content:
+          error instanceof Error
+            ? `I couldn't process your question right now. ${error.message}`
+            : "I couldn't process your question right now. Please try again.",
+      };
+
+      setMessages((current) => [...current, errorMessage]);
+    } finally {
+      setIsThinking(false);
+    }
   }
 
-  function handleSuggestion(prompt: string) {
+  /* ==========================================================
+     SUGGESTION
+  ========================================================== */
+
+  function handleSuggestion(prompt: string): void {
+    if (isThinking) {
+      return;
+    }
+
     setInput(prompt);
   }
 
-  function handleReset() {
+  /* ==========================================================
+     RESET
+  ========================================================== */
+
+  function handleReset(): void {
+    if (isThinking) {
+      return;
+    }
+
     setMessages(initialMessages);
     setInput("");
-    setIsThinking(false);
+    setConversationId(null);
   }
+
+  /* ==========================================================
+     ENTER KEY
+  ========================================================== */
+
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
+    /*
+     * Enter sends.
+     *
+     * Shift + Enter creates a new line.
+     */
+    if (event.key !== "Enter" || event.shiftKey) {
+      return;
+    }
+
+    event.preventDefault();
+
+    if (canSend) {
+      void handleSend();
+    }
+  }
+
+  /* ==========================================================
+     RENDER
+  ========================================================== */
 
   return (
     <main className="min-h-screen bg-[#050505] text-white">
       {/* Background glow */}
+
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute left-1/2 top-[-300px] h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-red-900/20 blur-[160px]" />
 
@@ -155,11 +330,13 @@ export function AIAssistantPage() {
       </div>
 
       {/* Navigation */}
+
       <header className="relative z-20 border-b border-white/10">
         <Navbar />
       </header>
 
       {/* Page Header */}
+
       <section className="relative mx-auto max-w-7xl px-6 pb-12 pt-20 lg:px-8">
         <div className="max-w-3xl">
           <div className="mb-5 flex items-center gap-3">
@@ -185,11 +362,16 @@ export function AIAssistantPage() {
       </section>
 
       {/* Main */}
+
       <section className="relative mx-auto max-w-7xl px-6 py-8 lg:px-8">
         <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
-          {/* Chat */}
-          <Card className="overflow-hidden border-white/10 bg-white/[0.035] shadow-2xl backdrop-blur-xl">
+          {/* ==================================================
+              CHAT
+          ================================================== */}
+
+          <Card className="flex h-[720px] min-h-0 flex-col overflow-hidden border-white/10 bg-white/[0.035] shadow-2xl backdrop-blur-xl">
             {/* Chat Header */}
+
             <div className="flex items-center justify-between border-b border-white/10 p-5">
               <div className="flex items-center gap-3">
                 <div className="relative flex h-10 w-10 items-center justify-center rounded-full border border-red-500/20 bg-red-500/10">
@@ -199,7 +381,9 @@ export function AIAssistantPage() {
                 </div>
 
                 <div>
-                  <p className="text-sm font-medium">Auto-Vision AI</p>
+                  <p className="text-xl font-medium text-white">
+                    Auto-Vision AI
+                  </p>
 
                   <div className="mt-1 flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
@@ -212,6 +396,7 @@ export function AIAssistantPage() {
               </div>
 
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 onClick={handleReset}
@@ -223,8 +408,35 @@ export function AIAssistantPage() {
               </Button>
             </div>
 
-            {/* Messages */}
-            <div className="min-h-[560px] space-y-7 p-5 sm:p-6">
+            {/* ==================================================
+                MESSAGES
+
+                ONLY FIX:
+                Fixed chat message area + internal scrollbar.
+            ================================================== */}
+
+            <div
+              ref={messagesContainerRef}
+              className="
+    min-h-0
+    flex-1
+    space-y-7
+    overflow-y-auto
+    overscroll-contain
+    scroll-smooth
+    p-5
+    sm:p-6
+    [&::-webkit-scrollbar]:w-2
+    [&::-webkit-scrollbar-track]:bg-white/[0.02]
+    [&::-webkit-scrollbar-thumb]:rounded-full
+    [&::-webkit-scrollbar-thumb]:bg-white/20
+    hover:[&::-webkit-scrollbar-thumb]:bg-white/30
+    [scrollbar-color:rgba(255,255,255,0.2)_rgba(255,255,255,0.02)]
+    [scrollbar-width:thin]
+  "
+              aria-live="polite"
+              aria-label="AI conversation"
+            >
               {messages.map((message) => (
                 <ChatMessageItem key={message.id} message={message} />
               ))}
@@ -232,37 +444,51 @@ export function AIAssistantPage() {
               {isThinking && <ThinkingMessage />}
             </div>
 
-            {/* Composer */}
+            {/* ==================================================
+                COMPOSER
+            ================================================== */}
+
             <div className="border-t border-white/10 p-4 sm:p-5">
               <form onSubmit={handleSend}>
                 <div className="rounded-xl border border-white/10 bg-black/40 p-2 transition focus-within:border-red-500/50 focus-within:ring-1 focus-within:ring-red-500/30">
                   <Textarea
                     value={input}
                     onChange={(event) => setInput(event.target.value)}
+                    onKeyDown={handleKeyDown}
                     placeholder="Ask anything about vehicles..."
-                    className="min-h-[90px] resize-none border-0 bg-transparent text-white shadow-none placeholder:text-white/25 focus-visible:ring-0"
+                    maxLength={MAX_MESSAGE_LENGTH}
+                    autoComplete="off"
+                    spellCheck
                     disabled={isThinking}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" && !event.shiftKey) {
-                        event.preventDefault();
-
-                        if (canSend) {
-                          handleSend();
-                        }
-                      }
-                    }}
+                    aria-label="Ask Auto-Vision AI a question"
+                    className="min-h-[90px] resize-none border-0 bg-transparent text-white shadow-none placeholder:text-white/25 focus-visible:ring-0"
                   />
 
-                  <div className="flex items-center justify-between px-2 pb-1 pt-2">
-                    <p className="text-[11px] text-white/25">
-                      Press Enter to send · Shift + Enter for a new line
-                    </p>
+                  <div className="flex items-center justify-between gap-4 px-2 pb-1 pt-2">
+                    <div className="flex min-w-0 flex-col">
+                      <p className="text-[11px] text-white/25">
+                        Press Enter to send · Shift + Enter for a new line
+                      </p>
+
+                      {input.length > 0 && (
+                        <p
+                          className={`mt-1 text-[10px] ${
+                            input.length > MAX_MESSAGE_LENGTH
+                              ? "text-red-400"
+                              : "text-white/20"
+                          }`}
+                        >
+                          {input.length}/{MAX_MESSAGE_LENGTH}
+                        </p>
+                      )}
+                    </div>
 
                     <Button
                       type="submit"
                       size="sm"
                       disabled={!canSend}
-                      className="gap-2 bg-white text-black hover:bg-red-500 hover:text-white"
+                      aria-label="Send message"
+                      className="shrink-0 gap-2 bg-white text-black hover:bg-red-500 hover:text-white"
                     >
                       Send
                       <Send className="h-3.5 w-3.5" />
@@ -273,9 +499,13 @@ export function AIAssistantPage() {
             </div>
           </Card>
 
-          {/* Sidebar */}
+          {/* ==================================================
+              SIDEBAR
+          ================================================== */}
+
           <aside className="space-y-5">
             {/* Suggestions */}
+
             <Card className="border-white/10 bg-white/[0.035] p-5 backdrop-blur-xl">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/10">
@@ -283,7 +513,7 @@ export function AIAssistantPage() {
                 </div>
 
                 <div>
-                  <p className="text-sm font-medium">Try asking</p>
+                  <p className="text-sm font-medium text-white">Try asking</p>
 
                   <p className="text-xs text-white/35">
                     Start with a suggested question.
@@ -302,7 +532,8 @@ export function AIAssistantPage() {
                       key={suggestion.title}
                       type="button"
                       onClick={() => handleSuggestion(suggestion.prompt)}
-                      className="group w-full rounded-lg border border-white/10 bg-white/[0.02] p-3 text-left transition hover:border-red-500/30 hover:bg-red-500/[0.05]"
+                      disabled={isThinking}
+                      className="group w-full rounded-lg border border-white/10 bg-white/[0.02] p-3 text-left text-white transition hover:border-red-500/30 hover:bg-red-500/[0.05] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <div className="flex items-start gap-3">
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/10 bg-black/30 transition group-hover:border-red-500/20 group-hover:bg-red-500/10">
@@ -326,6 +557,7 @@ export function AIAssistantPage() {
             </Card>
 
             {/* Capabilities */}
+
             <Card className="border-white/10 bg-white/[0.035] p-5 backdrop-blur-xl">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/10">
@@ -333,7 +565,9 @@ export function AIAssistantPage() {
                 </div>
 
                 <div>
-                  <p className="text-sm font-medium">What I can help with</p>
+                  <p className="text-sm font-medium text-white">
+                    What I can help with
+                  </p>
 
                   <p className="text-xs text-white/35">
                     Vehicle-focused assistance.
@@ -371,6 +605,7 @@ export function AIAssistantPage() {
             </Card>
 
             {/* Information */}
+
             <div className="flex gap-3 rounded-lg border border-white/10 bg-white/[0.025] p-4">
               <CircleHelp className="mt-0.5 h-4 w-4 shrink-0 text-white/35" />
 
@@ -388,7 +623,10 @@ export function AIAssistantPage() {
         </div>
       </section>
 
-      {/* How it works */}
+      {/* ======================================================
+          HOW IT WORKS
+      ====================================================== */}
+
       <section className="relative border-t border-white/10">
         <div className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
           <div className="mb-10">
@@ -434,6 +672,7 @@ export function AIAssistantPage() {
           </div>
         </div>
       </section>
+
       <Footer />
     </main>
   );
@@ -464,7 +703,7 @@ function ChatMessageItem({ message }: { message: ChatMessage }) {
               : "rounded-2xl rounded-tl-md border border-white/10 bg-white/[0.045] px-4 py-3 text-sm leading-6 text-white/80"
           }
         >
-          {message.content}
+          <p className="whitespace-pre-wrap break-words">{message.content}</p>
         </div>
 
         <div
@@ -534,7 +773,7 @@ function Capability({
   title,
   description,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   title: string;
   description: string;
 }) {
@@ -561,7 +800,7 @@ function Capability({
 
 type ProcessCardProps = {
   number: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   title: string;
   description: string;
 };
@@ -579,39 +818,9 @@ function ProcessCard({ number, icon, title, description }: ProcessCardProps) {
         </span>
       </div>
 
-      <h3 className="mt-6 text-lg font-semibold">{title}</h3>
+      <h3 className="mt-6 text-lg font-semibold text-white">{title}</h3>
 
       <p className="mt-2 text-sm leading-6 text-white/40">{description}</p>
     </Card>
   );
-}
-
-/* ============================================================
-   MOCK AI RESPONSE
-============================================================ */
-
-function generateMockResponse(question: string) {
-  const normalized = question.toLowerCase();
-
-  if (
-    normalized.includes("price") ||
-    normalized.includes("worth") ||
-    normalized.includes("value")
-  ) {
-    return "Vehicle value is usually influenced by the make and model, manufacturing year, mileage, condition, engine and transmission, fuel type, service history, accident history, and current market demand. Auto-Vision's Prediction feature can use these attributes to produce an estimated market range.";
-  }
-
-  if (normalized.includes("buy") || normalized.includes("purchase")) {
-    return "Before buying a used vehicle, I recommend checking the service history, ownership history, mileage consistency, accident or repair records, engine and transmission condition, suspension, tyres, electrical systems, and chassis/body condition. A professional inspection is especially important before completing the purchase.";
-  }
-
-  if (normalized.includes("maintenance") || normalized.includes("service")) {
-    return "For maintenance, start with the manufacturer's recommended service schedule. Pay particular attention to engine oil, transmission fluid, cooling system, brakes, tyres, suspension, battery, filters and timing components where applicable. Maintenance requirements vary significantly by vehicle.";
-  }
-
-  if (normalized.includes("inspection") || normalized.includes("damage")) {
-    return "A visual inspection can identify issues such as scratches, dents, paint wear, cracked lights, damaged bumpers and other visible exterior problems. However, image-based inspection cannot reliably detect every mechanical or structural issue, so important purchases should also receive a physical inspection.";
-  }
-
-  return "I can help with vehicle selection, market pricing, inspections, maintenance, specifications and used-car buying decisions. Give me the vehicle make and model, or describe what you are trying to decide, and I can help you evaluate it.";
 }

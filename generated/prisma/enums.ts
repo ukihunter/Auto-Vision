@@ -33,3 +33,11 @@ export const VehicleStatus = {
 } as const
 
 export type VehicleStatus = (typeof VehicleStatus)[keyof typeof VehicleStatus]
+
+
+export const AIMessageRole = {
+  user: 'user',
+  assistant: 'assistant'
+} as const
+
+export type AIMessageRole = (typeof AIMessageRole)[keyof typeof AIMessageRole]

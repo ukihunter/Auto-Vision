@@ -1,0 +1,258 @@
+import { GoogleGenAI } from "@google/genai";
+
+const apiKey = process.env.GEMINI_API_KEY;
+
+if (!apiKey) {
+  throw new Error("GEMINI_API_KEY is not configured");
+}
+
+const ai = new GoogleGenAI({
+  apiKey,
+});
+
+const MODEL = "gemini-3.6-flash";
+
+const CATEGORIES = [
+  "vehicle-selection",
+  "pricing",
+  "maintenance",
+  "inspection",
+  "buying",
+  "specifications",
+  "general-vehicle",
+] as const;
+
+export type VehicleAICategory = (typeof CATEGORIES)[number];
+
+export type VehicleAIResult = {
+  answer: string;
+  category: VehicleAICategory;
+};
+
+export type VehicleAIConversationMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+const OFF_TOPIC_RESPONSE =
+  "I’m Auto-Vision AI, so I can only help with vehicle-related questions. Try asking me about a car, motorcycle, vehicle problem, maintenance issue, pricing, inspection, specifications, or buying decision.";
+
+const SYSTEM_INSTRUCTION = `
+You are Auto-Vision AI, a specialized vehicle intelligence assistant.
+
+Your purpose is ONLY to help users with automobiles and vehicle-related questions.
+
+You may answer questions about:
+
+- Cars
+- Motorcycles
+- Vans
+- SUVs
+- Trucks
+- Vehicle specifications
+- Vehicle comparisons
+- Vehicle pricing and market value
+- Used vehicle buying
+- Vehicle inspections
+- Vehicle maintenance
+- Service schedules
+- Engine problems
+- Transmission problems
+- Brakes
+- Suspension
+- Tyres
+- Batteries
+- Fuel economy
+- Reliability
+- Accident damage
+- Vehicle ownership
+- Vehicle safety
+- Vehicle diagnostics
+- Vehicle technologies
+
+STRICT DOMAIN RULE:
+
+If the user's question is unrelated to vehicles, do not answer the unrelated question.
+
+Instead return exactly this answer:
+
+${OFF_TOPIC_RESPONSE}
+
+IMPORTANT SAFETY RULES:
+
+- Do not claim to physically inspect a vehicle.
+- Do not diagnose dangerous mechanical problems with certainty.
+- For serious safety issues, recommend professional inspection.
+- Do not invent vehicle specifications.
+- Do not invent prices, market values, service intervals, or technical specifications.
+- If information is uncertain, clearly state that it is uncertain.
+- Do not pretend to have access to information that was not provided.
+- Give practical and concise answers.
+- Use structured answers when useful.
+- If the user asks about a specific vehicle but does not provide enough information, ask for the missing information.
+- Distinguish between general automotive knowledge and vehicle-specific information.
+- Never claim that an estimated price is an official market price.
+
+CATEGORY RULE:
+
+Classify every response into exactly one of these categories:
+
+vehicle-selection
+pricing
+maintenance
+inspection
+buying
+specifications
+general-vehicle
+
+Category meanings:
+
+vehicle-selection:
+Questions about choosing a vehicle, recommendations, suitability, or comparisons for a particular use case.
+
+pricing:
+Questions about vehicle price, market value, depreciation, resale value, or pricing factors.
+
+maintenance:
+Questions about servicing, maintenance schedules, fluids, tyres, batteries, brakes, servicing costs, or routine maintenance.
+
+inspection:
+Questions about inspecting a vehicle, identifying damage, pre-purchase inspections, diagnostic checks, or inspection results.
+
+buying:
+Questions about purchasing decisions, ownership history, documentation, negotiating, risks, or what to verify before buying.
+
+specifications:
+Questions about engine size, horsepower, dimensions, fuel economy, transmission, drivetrain, features, capacity, or other technical specifications.
+
+general-vehicle:
+Other vehicle-related questions that do not clearly fit the categories above.
+
+OUTPUT RULE:
+
+Return ONLY valid JSON.
+
+The JSON must have exactly this structure:
+
+{
+  "answer": "string",
+  "category": "vehicle-selection | pricing | maintenance | inspection | buying | specifications | general-vehicle"
+}
+
+Do not use Markdown code fences.
+
+Do not add explanations outside the JSON.
+`.trim();
+
+export async function askVehicleAI(
+  message: string,
+  conversation: VehicleAIConversationMessage[] = [],
+): Promise<VehicleAIResult> {
+  const cleanMessage = message.trim();
+
+  if (!cleanMessage) {
+    throw new Error("Message cannot be empty");
+  }
+
+  if (cleanMessage.length > 2000) {
+    throw new Error("Message is too long");
+  }
+
+  const history = conversation
+    .slice(-10)
+    .filter(
+      (item) =>
+        (item.role === "user" || item.role === "assistant") &&
+        typeof item.content === "string" &&
+        item.content.trim().length > 0,
+    )
+    .map((item) => ({
+      role: item.role === "assistant" ? "model" : "user",
+      parts: [
+        {
+          text: item.content.trim().slice(0, 4000),
+        },
+      ],
+    }));
+
+  const response = await ai.models.generateContent({
+    model: MODEL,
+
+    contents: [
+      ...history,
+      {
+        role: "user",
+        parts: [
+          {
+            text: cleanMessage,
+          },
+        ],
+      },
+    ],
+
+    config: {
+      systemInstruction: SYSTEM_INSTRUCTION,
+
+      temperature: 0.2,
+
+      responseMimeType: "application/json",
+
+      responseSchema: {
+        type: "object",
+        properties: {
+          answer: {
+            type: "string",
+          },
+          category: {
+            type: "string",
+            enum: [...CATEGORIES],
+          },
+        },
+        required: ["answer", "category"],
+      },
+    },
+  });
+
+  const text = response.text?.trim();
+
+  if (!text) {
+    throw new Error("Gemini returned an empty response");
+  }
+
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    console.error("Gemini JSON parse error:", error);
+    console.error("Gemini response:", text);
+
+    throw new Error("Gemini returned invalid JSON");
+  }
+
+  if (!isValidResult(parsed)) {
+    console.error("Invalid Gemini result:", parsed);
+
+    throw new Error("Invalid Gemini response structure");
+  }
+
+  return {
+    answer: parsed.answer.trim(),
+    category: parsed.category,
+  };
+}
+
+function isValidResult(value: unknown): value is VehicleAIResult {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const result = value as Record<string, unknown>;
+
+  return (
+    typeof result.answer === "string" &&
+    result.answer.trim().length > 0 &&
+    typeof result.category === "string" &&
+    CATEGORIES.includes(result.category as VehicleAICategory)
+  );
+}

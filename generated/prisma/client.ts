@@ -61,3 +61,13 @@ export type Session = Prisma.SessionModel
  * 
  */
 export type Vehicle = Prisma.VehicleModel
+/**
+ * Model AIConversation
+ * 
+ */
+export type AIConversation = Prisma.AIConversationModel
+/**
+ * Model AIMessage
+ * 
+ */
+export type AIMessage = Prisma.AIMessageModel
