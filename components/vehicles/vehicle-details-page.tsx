@@ -369,7 +369,7 @@ export default function VehicleDetailsPage({
           {youtubeLoading && (
             <div className="flex aspect-video items-center justify-center bg-black">
               <div className="text-center">
-                <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-red-500" />
+                <div className="mx-auto h-[6] w-8 animate-spin rounded-full border-2 border-white/20 border-t-red-500" />
 
                 <p className="mt-4 text-sm text-white/40">
                   Finding a related video...
