@@ -21,10 +21,15 @@ type UserStats = {
   pendingUsers: number;
   suspendedUsers: number;
 };
-
+type InspectionStats = {
+  totalInspections: number;
+  completedInspections: number;
+  failedInspections: number;
+};
 export default function AdminDashboardPage() {
   const [userStats, setUserStats] = useState<UserStats | null>(null);
-
+  const [inspectionStats, setInspectionStats] =
+    useState<InspectionStats | null>(null);
   useEffect(() => {
     const loadUserStats = async () => {
       try {
@@ -81,6 +86,33 @@ export default function AdminDashboardPage() {
     };
 
     loadStats();
+  }, []);
+  useEffect(() => {
+    const loadInspectionStats = async () => {
+      try {
+        const response = await fetch("/api/admin/inspections/stats", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to load inspection statistics");
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+          throw new Error(
+            result.message || "Failed to load inspection statistics",
+          );
+        }
+
+        setInspectionStats(result.data);
+      } catch (error) {
+        console.error("Failed to load inspection statistics:", error);
+      }
+    };
+
+    loadInspectionStats();
   }, []);
   return (
     <AdminLayout>
@@ -144,12 +176,14 @@ export default function AdminDashboardPage() {
 
           <StatCard
             label="Inspections"
-            value="326"
+            value={
+              inspectionStats?.completedInspections.toLocaleString("en-LK") ||
+              "0"
+            }
             description="Vehicle inspections completed"
-            change="+9.2%"
+            change=""
             icon={<ClipboardCheck className="h-5 w-5" />}
           />
-
           <StatCard
             label="Registered users"
             value={userStats?.totalUsers.toString() || "0"}
