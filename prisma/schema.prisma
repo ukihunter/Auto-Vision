@@ -33,6 +33,8 @@ model User {
 
   accounts Account[]
   sessions Session[]
+
+  aiInspections AIInspection[]
 }
 
 model Account {
@@ -126,4 +128,41 @@ model AIMessage {
 enum AIMessageRole {
   user
   assistant
+}
+
+
+enum AIInspectionStatus {
+  COMPLETED
+  FAILED
+}
+
+model AIInspection {
+  id            String             @id @default(cuid())
+
+  // Logged-in user who submitted the inspection
+  userId        String
+  userName      String?
+
+  // AI system performing the inspection
+  inspector     String             @default("Gemini Vision AI")
+
+  // Number of images submitted to Gemini
+  imageCount    Int
+
+  // Short result shown in the admin list
+  summary       String?            @db.Text
+
+  // Complete Gemini response
+  result        Json
+
+  status        AIInspectionStatus @default(COMPLETED)
+
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  user User @relation(fields: [userId],references: [id],onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
 }

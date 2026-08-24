@@ -41,3 +41,11 @@ export const AIMessageRole = {
 } as const
 
 export type AIMessageRole = (typeof AIMessageRole)[keyof typeof AIMessageRole]
+
+
+export const AIInspectionStatus = {
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED'
+} as const
+
+export type AIInspectionStatus = (typeof AIInspectionStatus)[keyof typeof AIInspectionStatus]

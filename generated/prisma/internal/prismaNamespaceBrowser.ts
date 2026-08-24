@@ -56,7 +56,8 @@ export const ModelName = {
   Session: 'Session',
   Vehicle: 'Vehicle',
   AIConversation: 'AIConversation',
-  AIMessage: 'AIMessage'
+  AIMessage: 'AIMessage',
+  AIInspection: 'AIInspection'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -165,12 +166,35 @@ export const AIMessageScalarFieldEnum = {
 export type AIMessageScalarFieldEnum = (typeof AIMessageScalarFieldEnum)[keyof typeof AIMessageScalarFieldEnum]
 
 
+export const AIInspectionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  userName: 'userName',
+  inspector: 'inspector',
+  imageCount: 'imageCount',
+  summary: 'summary',
+  result: 'result',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AIInspectionScalarFieldEnum = (typeof AIInspectionScalarFieldEnum)[keyof typeof AIInspectionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const NullsOrder = {
@@ -250,4 +274,32 @@ export const AIMessageOrderByRelevanceFieldEnum = {
 } as const
 
 export type AIMessageOrderByRelevanceFieldEnum = (typeof AIMessageOrderByRelevanceFieldEnum)[keyof typeof AIMessageOrderByRelevanceFieldEnum]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+export const QueryMode = {
+  default: 'default',
+  insensitive: 'insensitive'
+} as const
+
+export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
+export const AIInspectionOrderByRelevanceFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  userName: 'userName',
+  inspector: 'inspector',
+  summary: 'summary'
+} as const
+
+export type AIInspectionOrderByRelevanceFieldEnum = (typeof AIInspectionOrderByRelevanceFieldEnum)[keyof typeof AIInspectionOrderByRelevanceFieldEnum]
 

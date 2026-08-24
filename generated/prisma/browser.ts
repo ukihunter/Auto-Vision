@@ -47,3 +47,8 @@ export type AIConversation = Prisma.AIConversationModel
  * 
  */
 export type AIMessage = Prisma.AIMessageModel
+/**
+ * Model AIInspection
+ * 
+ */
+export type AIInspection = Prisma.AIInspectionModel

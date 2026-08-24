@@ -1,231 +1,98 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+
 import {
-  ArrowDownUp,
-  ArrowLeft,
+  AlertCircle,
   CalendarDays,
   CheckCircle2,
-  ChevronDown,
   ClipboardCheck,
-  Clock3,
   Eye,
-  Search,
-  SlidersHorizontal,
-  X,
-  AlertCircle,
-  UserRound,
+  ImageIcon,
   Menu,
+  ShieldCheck,
+  UserRound,
+  X,
 } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+
 import { AdminSidebar } from "../AdminSidebar";
 
-type InspectionStatus = "Completed" | "Pending" | "Needs Review";
+type InspectionStatus = "COMPLETED" | "FAILED";
 
-type Inspection = {
+export type Inspection = {
   id: string;
-  vehicleId: string;
-  vehicle: string;
-  brand: string;
-  model: string;
-  year: number;
+  userId: string;
+  userName: string | null;
   inspector: string;
-  inspectionType: "AI Inspection" | "Manual Inspection" | "Hybrid";
-  conditionScore: number;
-  accuracy: number;
+  imageCount: number;
+  summary: string | null;
+  result: unknown;
   status: InspectionStatus;
-  date: string;
-  mileage: number;
+  createdAt: Date | string;
+  updatedAt: Date | string;
 };
 
-const initialInspections: Inspection[] = [
-  {
-    id: "INS-001",
-    vehicleId: "AV-001",
-    vehicle: "Porsche 911 Carrera",
-    brand: "Porsche",
-    model: "911 Carrera",
-    year: 2023,
-    inspector: "AI Vision Engine",
-    inspectionType: "AI Inspection",
-    conditionScore: 96,
-    accuracy: 97.4,
-    status: "Completed",
-    date: "Aug 20, 2026",
-    mileage: 8200,
-  },
-  {
-    id: "INS-002",
-    vehicleId: "AV-002",
-    vehicle: "BMW M4 Competition",
-    brand: "BMW",
-    model: "M4 Competition",
-    year: 2022,
-    inspector: "Kasun Perera",
-    inspectionType: "Hybrid",
-    conditionScore: 93,
-    accuracy: 95.8,
-    status: "Completed",
-    date: "Aug 19, 2026",
-    mileage: 14200,
-  },
-  {
-    id: "INS-003",
-    vehicleId: "AV-003",
-    vehicle: "Mercedes-Benz C-Class AMG",
-    brand: "Mercedes-Benz",
-    model: "C-Class AMG",
-    year: 2023,
-    inspector: "AI Vision Engine",
-    inspectionType: "AI Inspection",
-    conditionScore: 91,
-    accuracy: 94.6,
-    status: "Completed",
-    date: "Aug 18, 2026",
-    mileage: 9700,
-  },
-  {
-    id: "INS-004",
-    vehicleId: "AV-004",
-    vehicle: "Toyota GR Supra",
-    brand: "Toyota",
-    model: "GR Supra",
-    year: 2022,
-    inspector: "Nimal Fernando",
-    inspectionType: "Manual Inspection",
-    conditionScore: 89,
-    accuracy: 91.2,
-    status: "Needs Review",
-    date: "Aug 17, 2026",
-    mileage: 18300,
-  },
-  {
-    id: "INS-005",
-    vehicleId: "AV-005",
-    vehicle: "Audi RS5",
-    brand: "Audi",
-    model: "RS5",
-    year: 2021,
-    inspector: "AI Vision Engine",
-    inspectionType: "AI Inspection",
-    conditionScore: 87,
-    accuracy: 89.7,
-    status: "Pending",
-    date: "Aug 16, 2026",
-    mileage: 22600,
-  },
-  {
-    id: "INS-006",
-    vehicleId: "AV-006",
-    vehicle: "Tesla Model 3",
-    brand: "Tesla",
-    model: "Model 3",
-    year: 2023,
-    inspector: "AI Vision Engine",
-    inspectionType: "AI Inspection",
-    conditionScore: 95,
-    accuracy: 96.1,
-    status: "Completed",
-    date: "Aug 15, 2026",
-    mileage: 11900,
-  },
-];
+type InspectionResult = {
+  conditionScore?: number;
+  confidence?: number;
+  summary?: string;
+  damages?: Damage[];
+  [key: string]: unknown;
+};
 
-const statuses: Array<"All" | InspectionStatus> = [
-  "All",
-  "Completed",
-  "Pending",
-  "Needs Review",
-];
+type Damage = {
+  type?: string;
+  location?: string;
+  severity?: string;
+  confidence?: number;
+  [key: string]: unknown;
+};
 
-const inspectionTypes = ["All", "AI Inspection", "Manual Inspection", "Hybrid"];
+type InspectionsAccuracyProps = {
+  inspections: Inspection[];
+};
 
-export function InspectionsAccuracy() {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [inspections] = useState(initialInspections);
-
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<"All" | InspectionStatus>("All");
-
-  const [inspectionType, setInspectionType] = useState("All");
-
-  const [sort, setSort] = useState<
-    "latest" | "accuracy-high" | "accuracy-low" | "condition"
-  >("latest");
-
-  const filteredInspections = useMemo(() => {
-    let result = inspections.filter((inspection) => {
-      const searchMatch =
-        `${inspection.id} ${inspection.vehicleId} ${inspection.vehicle} ${inspection.inspector}`
-          .toLowerCase()
-          .includes(search.toLowerCase());
-
-      const statusMatch = status === "All" || inspection.status === status;
-
-      const typeMatch =
-        inspectionType === "All" ||
-        inspection.inspectionType === inspectionType;
-
-      return searchMatch && statusMatch && typeMatch;
-    });
-
-    if (sort === "accuracy-high") {
-      result = [...result].sort((a, b) => b.accuracy - a.accuracy);
-    }
-
-    if (sort === "accuracy-low") {
-      result = [...result].sort((a, b) => a.accuracy - b.accuracy);
-    }
-
-    if (sort === "condition") {
-      result = [...result].sort((a, b) => b.conditionScore - a.conditionScore);
-    }
-
-    if (sort === "latest") {
-      result = [...result].sort(
-        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-      );
-    }
-
-    return result;
-  }, [inspections, search, status, inspectionType, sort]);
+export function InspectionsAccuracy({
+  inspections = [],
+}: InspectionsAccuracyProps) {
+  const [selectedInspection, setSelectedInspection] =
+    useState<Inspection | null>(null);
 
   const completedCount = inspections.filter(
-    (inspection) => inspection.status === "Completed",
+    (inspection) => inspection.status === "COMPLETED",
   ).length;
 
-  const pendingCount = inspections.filter(
-    (inspection) => inspection.status === "Pending",
+  const failedCount = inspections.filter(
+    (inspection) => inspection.status === "FAILED",
   ).length;
 
-  const reviewCount = inspections.filter(
-    (inspection) => inspection.status === "Needs Review",
-  ).length;
+  const totalImages = inspections.reduce(
+    (total, inspection) => total + inspection.imageCount,
+    0,
+  );
 
-  const averageAccuracy =
-    inspections.reduce((total, inspection) => total + inspection.accuracy, 0) /
-    inspections.length;
+  const averageConditionScore = useMemo(() => {
+    const scores = inspections
+      .map(
+        (inspection) => getInspectionResult(inspection.result).conditionScore,
+      )
+      .filter((score): score is number => typeof score === "number");
 
-  const clearFilters = () => {
-    setSearch("");
-    setStatus("All");
-    setInspectionType("All");
-    setSort("latest");
-  };
+    if (scores.length === 0) {
+      return null;
+    }
+
+    return scores.reduce((total, score) => total + score, 0) / scores.length;
+  }, [inspections]);
 
   return (
     <main className="min-h-screen bg-[#050505] text-white">
       <div className="flex min-h-screen">
-        <AdminSidebar
-          mobileOpen={mobileOpen}
-          onClose={() => setMobileOpen(false)}
-        />
+        <AdminSidebar mobileOpen={false} onClose={() => {}} />
 
         <div className="min-w-0 flex-1 lg:pl-[260px]">
           {/* Background glow */}
@@ -235,22 +102,11 @@ export function InspectionsAccuracy() {
 
           {/* Header */}
           <header className="relative z-20 border-b border-white/[0.07]">
-            <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between px-5 sm:px-6 lg:px-10">
-              <div className="flex items-center gap-4 sm:gap-5">
-                <button
-                  type="button"
-                  onClick={() => setMobileOpen(true)}
-                  className="flex h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-white/[0.03] lg:hidden"
-                >
+            <div className="mx-auto flex h-20 max-w-[1600px] items-center px-5 sm:px-6 lg:px-10">
+              <div className="flex items-center gap-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-white/[0.03] lg:hidden">
                   <Menu className="h-4 w-4" />
-                </button>
-
-                <Link
-                  href="/admin"
-                  className="hidden h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-white/[0.03] transition hover:border-red-500/30 hover:bg-red-500/10 lg:flex"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Link>
+                </div>
 
                 <div>
                   <p className="text-sm font-semibold tracking-[0.25em]">
@@ -262,37 +118,34 @@ export function InspectionsAccuracy() {
                   </p>
                 </div>
               </div>
-
-              <div className="hidden items-center gap-3 sm:flex"></div>
             </div>
           </header>
 
           {/* Page Header */}
           <section className="relative mx-auto max-w-[1600px] px-6 pb-10 pt-14 lg:px-10">
-            <div className="flex flex-col gap-8 xl:flex-row xl:items-end xl:justify-between">
-              <div>
-                <div className="mb-5 flex items-center gap-3">
-                  <span className="h-px w-10 bg-red-500" />
+            <div>
+              <div className="mb-5 flex items-center gap-3">
+                <span className="h-px w-10 bg-red-500" />
 
-                  <span className="text-xs uppercase tracking-[0.3em] text-red-400">
-                    Vehicle Inspections
-                  </span>
-                </div>
-
-                <h1 className="text-4xl font-semibold tracking-[-0.04em] md:text-6xl">
-                  Inspections
-                  <span className="text-white/30">.</span>
-                </h1>
-
-                <p className="mt-5 max-w-xl text-sm leading-7 text-white/45">
-                  Review vehicle inspection results, monitor AI inspection
-                  accuracy, and identify inspections requiring manual
-                  verification.
-                </p>
+                <span className="text-xs uppercase tracking-[0.3em] text-red-400">
+                  AI Vehicle Inspections
+                </span>
               </div>
 
-              {/* Statistics */}
-              <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-white/10 bg-white/[0.025] sm:grid-cols-4">
+              <h1 className="text-4xl font-semibold tracking-[-0.04em] md:text-6xl">
+                Inspections
+                <span className="text-white/30">.</span>
+              </h1>
+
+              <p className="mt-5 max-w-xl text-sm leading-7 text-white/45">
+                Review AI vehicle inspection results, condition scores,
+                confidence levels, detected damage, and inspection status.
+              </p>
+            </div>
+
+            {/* Statistics */}
+            <div className="mt-3 ml-auto w-fit overflow-hidden rounded-xl border border-white/10 bg-white/[0.025]">
+              <div className="grid grid-cols-2 sm:grid-cols-4">
                 <InspectionStat
                   label="Total"
                   value={inspections.length}
@@ -306,15 +159,19 @@ export function InspectionsAccuracy() {
                 />
 
                 <InspectionStat
-                  label="Review"
-                  value={reviewCount}
+                  label="Failed"
+                  value={failedCount}
                   icon={AlertCircle}
                 />
 
                 <InspectionStat
-                  label="Accuracy"
-                  value={`${averageAccuracy.toFixed(1)}%`}
-                  icon={TargetIcon}
+                  label="Avg Condition"
+                  value={
+                    averageConditionScore !== null
+                      ? `${averageConditionScore.toFixed(0)}%`
+                      : "—"
+                  }
+                  icon={ShieldCheck}
                 />
               </div>
             </div>
@@ -323,144 +180,65 @@ export function InspectionsAccuracy() {
           {/* Main */}
           <section className="relative mx-auto max-w-[1600px] px-6 pb-24 lg:px-10">
             <Card className="overflow-hidden border-white/10 bg-white/[0.025] shadow-2xl">
-              {/* Toolbar */}
-              <div className="border-b border-white/10 p-4">
-                <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
-                  {/* Search */}
-                  <div className="relative flex-1">
-                    <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
+              {inspections.length === 0 ? (
+                <EmptyState />
+              ) : (
+                <>
+                  {/* Desktop table */}
+                  <div className="hidden overflow-x-auto lg:block">
+                    <table className="w-full min-w-[1100px]">
+                      <thead>
+                        <tr className="border-b border-white/10 bg-white/[0.015]">
+                          <TableHeader>Inspection</TableHeader>
+                          <TableHeader>User</TableHeader>
+                          <TableHeader>Inspector</TableHeader>
+                          <TableHeader>Images</TableHeader>
+                          <TableHeader>Condition</TableHeader>
+                          <TableHeader>Confidence</TableHeader>
+                          <TableHeader>Status</TableHeader>
+                          <TableHeader>Date</TableHeader>
 
-                    <Input
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      placeholder="Search inspection, vehicle or inspector..."
-                      className="h-11 border-white/10 bg-black/40 pl-11 text-white placeholder:text-white/25 focus-visible:border-red-500 focus-visible:ring-red-500/20"
-                    />
+                          <th className="px-5 py-4 text-right text-[9px] uppercase tracking-[0.2em] text-white/25">
+                            Action
+                          </th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {inspections.map((inspection) => (
+                          <InspectionTableRow
+                            key={inspection.id}
+                            inspection={inspection}
+                            onView={() => setSelectedInspection(inspection)}
+                          />
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
 
-                  {/* Filters */}
-                  <div className="grid grid-cols-2 gap-3 sm:flex">
-                    <SelectFilter
-                      value={status}
-                      onChange={(value) =>
-                        setStatus(value as "All" | InspectionStatus)
-                      }
-                      options={statuses}
-                    />
-
-                    <SelectFilter
-                      value={inspectionType}
-                      onChange={setInspectionType}
-                      options={inspectionTypes}
-                    />
-
-                    <Button
-                      variant="outline"
-                      onClick={() =>
-                        setSort((current) =>
-                          current === "latest"
-                            ? "accuracy-high"
-                            : current === "accuracy-high"
-                              ? "accuracy-low"
-                              : current === "accuracy-low"
-                                ? "condition"
-                                : "latest",
-                        )
-                      }
-                      className="h-11 border-white/10 bg-black/40 text-white hover:bg-white/10"
-                    >
-                      <ArrowDownUp className="mr-2 h-4 w-4" />
-
-                      <span className="hidden sm:inline">
-                        {sort === "latest"
-                          ? "Latest"
-                          : sort === "accuracy-high"
-                            ? "Accuracy: High"
-                            : sort === "accuracy-low"
-                              ? "Accuracy: Low"
-                              : "Condition"}
-                      </span>
-                    </Button>
-                  </div>
-                </div>
-
-                {(search || status !== "All" || inspectionType !== "All") && (
-                  <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
-                    <div className="flex items-center gap-2 text-xs text-white/35">
-                      <SlidersHorizontal className="h-3.5 w-3.5" />
-                      Filters applied
-                    </div>
-
-                    <button
-                      onClick={clearFilters}
-                      className="flex items-center gap-2 text-xs uppercase tracking-wider text-white/50 transition hover:text-white"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                      Clear
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Desktop table */}
-              <div className="hidden overflow-x-auto lg:block">
-                <table className="w-full min-w-[1100px]">
-                  <thead>
-                    <tr className="border-b border-white/10 bg-white/[0.015]">
-                      <TableHeader>Inspection</TableHeader>
-                      <TableHeader>Vehicle</TableHeader>
-                      <TableHeader>Inspector</TableHeader>
-                      <TableHeader>Condition</TableHeader>
-                      <TableHeader>Accuracy</TableHeader>
-                      <TableHeader>Status</TableHeader>
-                      <TableHeader>Date</TableHeader>
-
-                      <th className="px-5 py-4 text-right text-[9px] uppercase tracking-[0.2em] text-white/25">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {filteredInspections.map((inspection) => (
-                      <InspectionTableRow
+                  {/* Mobile cards */}
+                  <div className="divide-y divide-white/10 lg:hidden">
+                    {inspections.map((inspection) => (
+                      <MobileInspectionCard
                         key={inspection.id}
                         inspection={inspection}
+                        onView={() => setSelectedInspection(inspection)}
                       />
                     ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Mobile */}
-              <div className="divide-y divide-white/10 lg:hidden">
-                {filteredInspections.map((inspection) => (
-                  <MobileInspectionCard
-                    key={inspection.id}
-                    inspection={inspection}
-                  />
-                ))}
-              </div>
-
-              {/* Empty */}
-              {filteredInspections.length === 0 && (
-                <EmptyState onClear={clearFilters} />
+                  </div>
+                </>
               )}
 
-              {/* Footer */}
-              {filteredInspections.length > 0 && (
-                <div className="flex flex-col gap-3 border-t border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              {inspections.length > 0 && (
+                <div className="flex items-center justify-between border-t border-white/10 px-5 py-4">
                   <p className="text-xs text-white/30">
                     Showing{" "}
-                    <span className="text-white/60">
-                      {filteredInspections.length}
-                    </span>{" "}
-                    of{" "}
                     <span className="text-white/60">{inspections.length}</span>{" "}
-                    inspections
+                    inspection
+                    {inspections.length !== 1 ? "s" : ""}
                   </p>
 
-                  <p className="text-xs text-white/25">
+                  <p className="hidden text-xs text-white/20 sm:block">
                     Auto-Vision Inspection Management
                   </p>
                 </div>
@@ -469,92 +247,93 @@ export function InspectionsAccuracy() {
           </section>
         </div>
       </div>
+
+      {/* Inspection Details Modal */}
+      {selectedInspection && (
+        <InspectionDetailsModal
+          inspection={selectedInspection}
+          onClose={() => setSelectedInspection(null)}
+        />
+      )}
     </main>
   );
 }
 
 /* ============================================================
-   INSPECTION TABLE ROW
+   DESKTOP TABLE ROW
 ============================================================ */
 
-function InspectionTableRow({ inspection }: { inspection: Inspection }) {
+function InspectionTableRow({
+  inspection,
+  onView,
+}: {
+  inspection: Inspection;
+  onView: () => void;
+}) {
+  const result = getInspectionResult(inspection.result);
+
   return (
     <tr className="group border-b border-white/[0.06] transition hover:bg-white/[0.025]">
       {/* Inspection */}
       <td className="px-5 py-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03]">
             <ClipboardCheck className="h-4 w-4 text-red-400" />
           </div>
 
-          <div>
-            <p className="text-[9px] uppercase tracking-[0.2em] text-white/30">
+          <div className="min-w-0">
+            <p className="max-w-[220px] truncate text-xs font-medium text-white/80">
               {inspection.id}
             </p>
 
-            <p className="mt-1 text-sm font-medium text-white/70">
-              {inspection.inspectionType}
-            </p>
+            <p className="mt-1 text-[10px] text-white/30">AI Inspection</p>
           </div>
         </div>
       </td>
 
-      {/* Vehicle */}
+      {/* User */}
       <td className="px-5 py-5">
-        <p className="text-sm font-medium text-white">{inspection.vehicle}</p>
+        <div className="flex items-center gap-2">
+          <UserRound className="h-3.5 w-3.5 shrink-0 text-white/25" />
 
-        <p className="mt-1 text-xs text-white/30">
-          {inspection.vehicleId} · {inspection.year}
-        </p>
+          <div className="min-w-0">
+            <p className="truncate text-xs text-white/70">
+              {inspection.userName || "Unknown User"}
+            </p>
+
+            <p className="mt-1 max-w-[180px] truncate text-[10px] text-white/25">
+              {inspection.userId}
+            </p>
+          </div>
+        </div>
       </td>
 
       {/* Inspector */}
       <td className="px-5 py-5">
+        <p className="text-xs text-white/60">{inspection.inspector}</p>
+      </td>
+
+      {/* Images */}
+      <td className="px-5 py-5">
         <div className="flex items-center gap-2">
-          <UserRound className="h-3.5 w-3.5 text-white/25" />
+          <ImageIcon className="h-3.5 w-3.5 text-white/25" />
 
-          <div>
-            <p className="text-xs text-white/60">{inspection.inspector}</p>
-
-            <p className="mt-1 text-[10px] text-white/25">
-              {inspection.inspectionType}
-            </p>
-          </div>
+          <span className="text-xs text-white/60">{inspection.imageCount}</span>
         </div>
       </td>
 
-      {/* Condition */}
+      {/* Condition Score */}
       <td className="px-5 py-5">
-        <ScoreBar
-          value={inspection.conditionScore}
-          label={`${inspection.conditionScore}%`}
+        <ProgressMetric label="Condition" value={result.conditionScore} />
+      </td>
+
+      {/* Confidence */}
+      <td className="px-5 py-5">
+        <ProgressMetric
+          label="Confidence"
+          value={result.confidence}
+          accent="red"
         />
-
-        <p className="mt-1 text-[9px] uppercase tracking-wider text-white/20">
-          Condition
-        </p>
-      </td>
-
-      {/* Accuracy */}
-      <td className="px-5 py-5">
-        <div className="flex items-center gap-3">
-          <div className="h-1.5 w-20 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-red-500"
-              style={{
-                width: `${inspection.accuracy}%`,
-              }}
-            />
-          </div>
-
-          <span className="text-xs font-medium text-white/70">
-            {inspection.accuracy.toFixed(1)}%
-          </span>
-        </div>
-
-        <p className="mt-1 text-[9px] uppercase tracking-wider text-white/20">
-          AI accuracy
-        </p>
       </td>
 
       {/* Status */}
@@ -567,23 +346,25 @@ function InspectionTableRow({ inspection }: { inspection: Inspection }) {
         <div className="flex items-center gap-2">
           <CalendarDays className="h-3.5 w-3.5 text-white/20" />
 
-          <span className="text-xs text-white/40">{inspection.date}</span>
+          <span className="text-xs text-white/40">
+            {formatDate(inspection.createdAt)}
+          </span>
         </div>
       </td>
 
       {/* Action */}
       <td className="px-5 py-5">
         <div className="flex justify-end">
-          <Link href={`/admin/inspections/${inspection.id}`}>
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-white/10 bg-transparent text-white/50 hover:bg-white/10 hover:text-white"
-            >
-              <Eye className="mr-2 h-3.5 w-3.5" />
-              View
-            </Button>
-          </Link>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onView}
+            className="border-white/10 bg-transparent text-white/50 hover:bg-white/10 hover:text-white"
+          >
+            <Eye className="mr-2 h-3.5 w-3.5" />
+            View
+          </Button>
         </div>
       </td>
     </tr>
@@ -594,10 +375,18 @@ function InspectionTableRow({ inspection }: { inspection: Inspection }) {
    MOBILE CARD
 ============================================================ */
 
-function MobileInspectionCard({ inspection }: { inspection: Inspection }) {
+function MobileInspectionCard({
+  inspection,
+  onView,
+}: {
+  inspection: Inspection;
+  onView: () => void;
+}) {
+  const result = getInspectionResult(inspection.result);
+
   return (
     <div className="p-5">
-      {/* Top */}
+      {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03]">
@@ -605,118 +394,434 @@ function MobileInspectionCard({ inspection }: { inspection: Inspection }) {
           </div>
 
           <div className="min-w-0">
-            <p className="text-[9px] uppercase tracking-[0.2em] text-white/30">
+            <p className="max-w-[220px] truncate text-xs font-medium text-white/80">
               {inspection.id}
             </p>
 
-            <h3 className="mt-1 truncate text-sm font-medium">
-              {inspection.vehicle}
-            </h3>
-
-            <p className="mt-1 text-xs text-white/30">
-              {inspection.vehicleId} · {inspection.year}
-            </p>
+            <p className="mt-1 text-[10px] text-white/30">AI Inspection</p>
           </div>
         </div>
 
         <InspectionStatusBadge status={inspection.status} />
       </div>
 
-      <Separator className="my-5 bg-white/10" />
+      <div className="my-5 h-px bg-white/10" />
 
-      {/* Inspection metadata */}
-      <div className="grid grid-cols-2 gap-x-5 gap-y-4">
-        <MobileInspectionStat label="Inspector" value={inspection.inspector} />
-
-        <MobileInspectionStat label="Type" value={inspection.inspectionType} />
-
+      {/* Metadata */}
+      <div className="grid grid-cols-2 gap-x-5 gap-y-5">
         <MobileInspectionStat
-          label="Mileage"
-          value={`${inspection.mileage.toLocaleString()} km`}
+          label="User"
+          value={inspection.userName || "Unknown User"}
         />
 
-        <MobileInspectionStat label="Date" value={inspection.date} />
-      </div>
+        <MobileInspectionStat label="Inspector" value={inspection.inspector} />
 
-      <Separator className="my-5 bg-white/10" />
+        <MobileInspectionStat
+          label="Images"
+          value={`${inspection.imageCount}`}
+        />
+
+        <MobileInspectionStat
+          label="Date"
+          value={formatDate(inspection.createdAt)}
+        />
+      </div>
 
       {/* Scores */}
-      <div className="space-y-4">
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-[9px] uppercase tracking-[0.15em] text-white/30">
-              Condition Score
-            </span>
+      <div className="my-5 space-y-5">
+        <ProgressMetric
+          label="Condition Score"
+          value={result.conditionScore}
+          fullWidth
+        />
 
-            <span className="text-xs font-medium text-white/70">
-              {inspection.conditionScore}%
-            </span>
-          </div>
-
-          <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-white/50"
-              style={{
-                width: `${inspection.conditionScore}%`,
-              }}
-            />
-          </div>
-        </div>
-
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-[9px] uppercase tracking-[0.15em] text-white/30">
-              AI Accuracy
-            </span>
-
-            <span className="text-xs font-medium text-red-400">
-              {inspection.accuracy.toFixed(1)}%
-            </span>
-          </div>
-
-          <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-red-500"
-              style={{
-                width: `${inspection.accuracy}%`,
-              }}
-            />
-          </div>
-        </div>
+        <ProgressMetric
+          label="AI Confidence"
+          value={result.confidence}
+          accent="red"
+          fullWidth
+        />
       </div>
+
+      {/* Summary */}
+      {result.summary && (
+        <>
+          <div className="my-5 h-px bg-white/10" />
+
+          <div>
+            <p className="text-[9px] uppercase tracking-[0.15em] text-white/25">
+              Summary
+            </p>
+
+            <p className="mt-2 line-clamp-4 text-sm leading-6 text-white/50">
+              {result.summary}
+            </p>
+          </div>
+        </>
+      )}
 
       {/* Action */}
       <div className="mt-5">
-        <Link href={`/admin/inspections/${inspection.id}`} className="block">
-          <Button
-            variant="outline"
-            className="w-full border-white/10 bg-transparent text-white hover:bg-white/10"
-          >
-            <Eye className="mr-2 h-4 w-4" />
-            View Inspection
-          </Button>
-        </Link>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onView}
+          className="w-full border-white/10 bg-transparent text-white hover:bg-white/10"
+        >
+          <Eye className="mr-2 h-4 w-4" />
+          View Full Inspection
+        </Button>
       </div>
     </div>
   );
 }
 
 /* ============================================================
-   SCORE BAR
+   INSPECTION DETAILS MODAL
 ============================================================ */
 
-function ScoreBar({ value, label }: { value: number; label: string }) {
+function InspectionDetailsModal({
+  inspection,
+  onClose,
+}: {
+  inspection: Inspection;
+  onClose: () => void;
+}) {
+  const result = getInspectionResult(inspection.result);
+
   return (
-    <div className="flex items-center gap-3">
-      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-white/10">
-        <div
-          className="h-full rounded-full bg-white/60"
-          style={{ width: `${value}%` }}
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div className="relative max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0b3f] shadow-2xl">
+        {/* Modal Header */}
+        <div className="flex items-start justify-between border-b border-white/10 px-5 py-5 sm:px-7">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10">
+              <ClipboardCheck className="h-5 w-5 text-red-400" />
+            </div>
+
+            <div className="min-w-0">
+              <p className="text-[9px] uppercase tracking-[0.2em] text-white/30">
+                AI Vehicle Inspection
+              </p>
+
+              <h2 className="mt-1 truncate text-lg font-semibold text-white sm:text-xl">
+                {inspection.id}
+              </h2>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="ml-4 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-white/50 transition hover:bg-white/10 hover:text-white"
+            aria-label="Close inspection details"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="max-h-[calc(90vh-90px)] overflow-y-auto p-5 sm:p-7">
+          {/* Top information */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <DetailItem
+              label="User"
+              value={inspection.userName || "Unknown User"}
+            />
+
+            <DetailItem label="Inspector" value={inspection.inspector} />
+
+            <DetailItem label="Images" value={`${inspection.imageCount}`} />
+
+            <DetailItem
+              label="Status"
+              value={<InspectionStatusBadge status={inspection.status} />}
+            />
+          </div>
+
+          {/* Scores */}
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            <ScoreCard
+              label="Condition Score"
+              value={result.conditionScore}
+              description="Estimated physical condition of the vehicle"
+            />
+
+            <ScoreCard
+              label="AI Confidence"
+              value={result.confidence}
+              description="Confidence level of the AI inspection"
+              accent="red"
+            />
+          </div>
+
+          {/* Summary */}
+          {(result.summary || inspection.summary) && (
+            <section className="mt-6 rounded-xl border border-white/10 bg-white/[0.025] p-5">
+              <SectionTitle>Inspection Summary</SectionTitle>
+
+              <p className="mt-3 text-sm leading-7 text-white/60">
+                {result.summary || inspection.summary}
+              </p>
+            </section>
+          )}
+
+          {/* Damages */}
+          <section className="mt-6">
+            <div className="mb-4 flex items-center justify-between">
+              <SectionTitle>Detected Damage</SectionTitle>
+
+              <span className="text-xs text-white/30">
+                {result.damages?.length ?? 0} detected
+              </span>
+            </div>
+
+            {!result.damages || result.damages.length === 0 ? (
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] px-5 py-8 text-center">
+                <ShieldCheck className="mx-auto h-6 w-6 text-white/20" />
+
+                <p className="mt-3 text-sm text-white/40">
+                  No specific damage was detected.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {result.damages.map((damage, index) => (
+                  <DamageCard
+                    key={`${damage.type}-${damage.location}-${index}`}
+                    damage={damage}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Inspection metadata */}
+          <section className="mt-6 rounded-xl border border-white/10 bg-white/[0.025] p-5">
+            <SectionTitle>Inspection Information</SectionTitle>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <DetailItem label="Inspection ID" value={inspection.id} />
+
+              <DetailItem label="User ID" value={inspection.userId} />
+
+              <DetailItem
+                label="Created"
+                value={formatDate(inspection.createdAt)}
+              />
+
+              <DetailItem
+                label="Last Updated"
+                value={formatDate(inspection.updatedAt)}
+              />
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   SCORE CARD
+============================================================ */
+
+function ScoreCard({
+  label,
+  value,
+  description,
+  accent = "white",
+}: {
+  label: string;
+  value?: number;
+  description: string;
+  accent?: "white" | "red";
+}) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.025] p-5">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-[9px] uppercase tracking-[0.2em] text-white/30">
+            {label}
+          </p>
+
+          <p
+            className={`mt-2 text-3xl font-semibold ${
+              accent === "red" ? "text-red-400" : "text-white"
+            }`}
+          >
+            {typeof value === "number" ? `${value}%` : "—"}
+          </p>
+        </div>
+
+        <ShieldCheck
+          className={`h-5 w-5 ${
+            accent === "red" ? "text-red-400/50" : "text-white/20"
+          }`}
         />
       </div>
 
-      <span className="text-xs text-white/60">{label}</span>
+      <div className="mt-5">
+        <div className="h-2 overflow-hidden rounded-full bg-white/10">
+          <div
+            className={`h-full rounded-full transition-all ${
+              accent === "red" ? "bg-red-500" : "bg-white/60"
+            }`}
+            style={{
+              width:
+                typeof value === "number"
+                  ? `${Math.min(Math.max(value, 0), 100)}%`
+                  : "0%",
+            }}
+          />
+        </div>
+      </div>
+
+      <p className="mt-3 text-xs text-white/30">{description}</p>
     </div>
+  );
+}
+
+/* ============================================================
+   PROGRESS METRIC
+============================================================ */
+
+function ProgressMetric({
+  label,
+  value,
+  accent = "white",
+  fullWidth = false,
+}: {
+  label: string;
+  value?: number;
+  accent?: "white" | "red";
+  fullWidth?: boolean;
+}) {
+  const safeValue =
+    typeof value === "number" ? Math.min(Math.max(value, 0), 100) : null;
+
+  return (
+    <div className={fullWidth ? "w-full" : "w-[150px]"}>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <span className="text-[9px] uppercase tracking-[0.15em] text-white/30">
+          {label}
+        </span>
+
+        <span
+          className={`text-xs font-medium ${
+            accent === "red" ? "text-red-400" : "text-white/70"
+          }`}
+        >
+          {safeValue !== null ? `${safeValue}%` : "—"}
+        </span>
+      </div>
+
+      <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+        <div
+          className={`h-full rounded-full ${
+            accent === "red" ? "bg-red-500" : "bg-white/60"
+          }`}
+          style={{
+            width: safeValue !== null ? `${safeValue}%` : "0%",
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   DAMAGE CARD
+============================================================ */
+
+function DamageCard({ damage }: { damage: Damage }) {
+  const severity = String(damage.severity ?? "Unknown");
+
+  const severityClass =
+    severity.toLowerCase() === "high"
+      ? "border-red-500/20 bg-red-500/10 text-red-400"
+      : severity.toLowerCase() === "medium"
+        ? "border-yellow-500/20 bg-yellow-500/10 text-yellow-400"
+        : "border-white/10 bg-white/[0.03] text-white/50";
+
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.025] p-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-medium text-white">
+              {damage.type || "Unknown Damage"}
+            </h3>
+
+            <Badge
+              variant="outline"
+              className={`rounded-full ${severityClass}`}
+            >
+              {severity}
+            </Badge>
+          </div>
+
+          <p className="mt-2 text-xs text-white/40">
+            Location:{" "}
+            <span className="text-white/65">
+              {damage.location || "Unknown"}
+            </span>
+          </p>
+        </div>
+
+        {typeof damage.confidence === "number" && (
+          <div className="w-full sm:w-[160px]">
+            <ProgressMetric
+              label="Confidence"
+              value={damage.confidence}
+              accent="red"
+              fullWidth
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   DETAIL ITEM
+============================================================ */
+
+function DetailItem({
+  label,
+  value,
+}: {
+  label: string;
+  value: React.ReactNode;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[9px] uppercase tracking-[0.15em] text-white/25">
+        {label}
+      </p>
+
+      <div className="mt-2 truncate text-sm text-white/65">{value}</div>
+    </div>
+  );
+}
+
+/* ============================================================
+   SECTION TITLE
+============================================================ */
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="text-xs font-medium uppercase tracking-[0.2em] text-white/60">
+      {children}
+    </h3>
   );
 }
 
@@ -783,93 +888,38 @@ function TableHeader({ children }: { children: React.ReactNode }) {
 }
 
 /* ============================================================
-   FILTER
-============================================================ */
-
-function SelectFilter({
-  value,
-  options,
-  onChange,
-}: {
-  value: string;
-  options: string[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-11 min-w-[130px] appearance-none rounded-md border border-white/10 bg-black/40 px-4 pr-9 text-sm text-white outline-none transition focus:border-red-500"
-      >
-        {options.map((option) => (
-          <option key={option} value={option} className="bg-[#0b0b0b]">
-            {option}
-          </option>
-        ))}
-      </select>
-
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
-    </div>
-  );
-}
-
-/* ============================================================
    STATUS
 ============================================================ */
 
 function InspectionStatusBadge({ status }: { status: InspectionStatus }) {
-  const config = {
-    Completed: {
-      icon: CheckCircle2,
-      className: "border-green-500/20 bg-green-500/10 text-green-400",
-    },
-
-    Pending: {
-      icon: Clock3,
-      className: "border-yellow-500/20 bg-yellow-500/10 text-yellow-400",
-    },
-
-    "Needs Review": {
-      icon: AlertCircle,
-      className: "border-red-500/20 bg-red-500/10 text-red-400",
-    },
-  };
-
-  const current = config[status];
-  const Icon = current.icon;
+  if (status === "COMPLETED") {
+    return (
+      <Badge
+        variant="outline"
+        className="gap-1.5 rounded-full border-green-500/20 bg-green-500/10 text-green-400"
+      >
+        <CheckCircle2 className="h-3 w-3" />
+        Completed
+      </Badge>
+    );
+  }
 
   return (
     <Badge
       variant="outline"
-      className={`gap-1.5 rounded-full whitespace-nowrap ${current.className}`}
+      className="gap-1.5 rounded-full border-red-500/20 bg-red-500/10 text-red-400"
     >
-      <Icon className="h-3 w-3" />
-      {status}
+      <AlertCircle className="h-3 w-3" />
+      Failed
     </Badge>
   );
 }
 
 /* ============================================================
-   TARGET ICON
+   EMPTY STATE
 ============================================================ */
 
-function TargetIcon({ className }: { className?: string }) {
-  return (
-    <div className={className}>
-      <div className="relative flex h-full w-full items-center justify-center">
-        <div className="h-3 w-3 rounded-full border border-current" />
-        <div className="absolute h-1 w-1 rounded-full bg-current" />
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================
-   EMPTY
-============================================================ */
-
-function EmptyState({ onClear }: { onClear: () => void }) {
+function EmptyState() {
   return (
     <div className="flex min-h-[400px] flex-col items-center justify-center px-6 text-center">
       <div className="flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-white/[0.03]">
@@ -879,16 +929,69 @@ function EmptyState({ onClear }: { onClear: () => void }) {
       <h3 className="mt-5 text-lg font-medium">No inspections found</h3>
 
       <p className="mt-2 max-w-sm text-sm text-white/35">
-        No inspections match your current search and filter criteria.
+        There are currently no AI vehicle inspections in the database.
       </p>
-
-      <Button
-        onClick={onClear}
-        variant="outline"
-        className="mt-6 border-white/10 bg-transparent text-white hover:bg-white hover:text-black"
-      >
-        Clear filters
-      </Button>
     </div>
   );
+}
+
+/* ============================================================
+   RESULT PARSER
+============================================================ */
+
+function getInspectionResult(result: unknown): InspectionResult {
+  if (!result || typeof result !== "object") {
+    return {};
+  }
+
+  const value = result as Record<string, unknown>;
+
+  const damages = Array.isArray(value.damages)
+    ? value.damages.filter(
+        (damage): damage is Damage =>
+          Boolean(damage) && typeof damage === "object",
+      )
+    : undefined;
+
+  return {
+    ...value,
+    conditionScore: toNumber(value.conditionScore),
+    confidence: toNumber(value.confidence),
+    summary: typeof value.summary === "string" ? value.summary : undefined,
+    damages,
+  };
+}
+
+/* ============================================================
+   NUMBER HELPER
+============================================================ */
+
+function toNumber(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+
+  return undefined;
+}
+
+/* ============================================================
+   DATE
+============================================================ */
+
+function formatDate(date: Date | string) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(date));
 }

@@ -402,7 +402,8 @@ export const ModelName = {
   Session: 'Session',
   Vehicle: 'Vehicle',
   AIConversation: 'AIConversation',
-  AIMessage: 'AIMessage'
+  AIMessage: 'AIMessage',
+  AIInspection: 'AIInspection'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -418,7 +419,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "vehicle" | "aIConversation" | "aIMessage"
+    modelProps: "user" | "account" | "session" | "vehicle" | "aIConversation" | "aIMessage" | "aIInspection"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -818,6 +819,72 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    AIInspection: {
+      payload: Prisma.$AIInspectionPayload<ExtArgs>
+      fields: Prisma.AIInspectionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AIInspectionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIInspectionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AIInspectionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIInspectionPayload>
+        }
+        findFirst: {
+          args: Prisma.AIInspectionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIInspectionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AIInspectionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIInspectionPayload>
+        }
+        findMany: {
+          args: Prisma.AIInspectionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIInspectionPayload>[]
+        }
+        create: {
+          args: Prisma.AIInspectionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIInspectionPayload>
+        }
+        createMany: {
+          args: Prisma.AIInspectionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.AIInspectionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIInspectionPayload>
+        }
+        update: {
+          args: Prisma.AIInspectionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIInspectionPayload>
+        }
+        deleteMany: {
+          args: Prisma.AIInspectionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AIInspectionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.AIInspectionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AIInspectionPayload>
+        }
+        aggregate: {
+          args: Prisma.AIInspectionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAIInspection>
+        }
+        groupBy: {
+          args: Prisma.AIInspectionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AIInspectionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AIInspectionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AIInspectionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -947,12 +1014,35 @@ export const AIMessageScalarFieldEnum = {
 export type AIMessageScalarFieldEnum = (typeof AIMessageScalarFieldEnum)[keyof typeof AIMessageScalarFieldEnum]
 
 
+export const AIInspectionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  userName: 'userName',
+  inspector: 'inspector',
+  imageCount: 'imageCount',
+  summary: 'summary',
+  result: 'result',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AIInspectionScalarFieldEnum = (typeof AIInspectionScalarFieldEnum)[keyof typeof AIInspectionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const NullsOrder = {
@@ -1034,6 +1124,34 @@ export const AIMessageOrderByRelevanceFieldEnum = {
 export type AIMessageOrderByRelevanceFieldEnum = (typeof AIMessageOrderByRelevanceFieldEnum)[keyof typeof AIMessageOrderByRelevanceFieldEnum]
 
 
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
+
+
+export const QueryMode = {
+  default: 'default',
+  insensitive: 'insensitive'
+} as const
+
+export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
+export const AIInspectionOrderByRelevanceFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  userName: 'userName',
+  inspector: 'inspector',
+  summary: 'summary'
+} as const
+
+export type AIInspectionOrderByRelevanceFieldEnum = (typeof AIInspectionOrderByRelevanceFieldEnum)[keyof typeof AIInspectionOrderByRelevanceFieldEnum]
+
+
 
 /**
  * Field references
@@ -1093,6 +1211,27 @@ export type EnumVehicleStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Pr
  * Reference to a field of type 'AIMessageRole'
  */
 export type EnumAIMessageRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AIMessageRole'>
+    
+
+
+/**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
+ * Reference to a field of type 'AIInspectionStatus'
+ */
+export type EnumAIInspectionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AIInspectionStatus'>
     
 
 
@@ -1259,6 +1398,7 @@ export type GlobalOmitConfig = {
   vehicle?: Prisma.VehicleOmit
   aIConversation?: Prisma.AIConversationOmit
   aIMessage?: Prisma.AIMessageOmit
+  aIInspection?: Prisma.AIInspectionOmit
 }
 
 /* Types for Logging */
