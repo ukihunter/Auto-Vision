@@ -1024,7 +1024,6 @@ function InteractionTableRow({
       <td className="px-5 py-5">
         <DecisionBadge decision={interaction.decision} />
       </td>
-
       <td className="px-5 py-5">
         <AccuracyValue value={interaction.accuracy} />
       </td>
@@ -1515,18 +1514,74 @@ function DecisionBadge({ decision }: { decision: AIDecision }) {
 
 function AccuracyValue({ value }: { value: number | null }) {
   if (value === null) {
-    return <span className="text-xs text-white/20">N/A</span>;
+    return (
+      <div className="w-[120px]">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] text-white/25">N/A</span>
+        </div>
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+          <div className="h-full w-0 rounded-full" />
+        </div>
+      </div>
+    );
   }
 
-  return <span className="text-xs font-medium text-white/60">{value}%</span>;
+  const percentage = Math.min(100, Math.max(0, value));
+
+  return (
+    <div className="w-[120px]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] uppercase tracking-wider text-white/25">
+          Accuracy
+        </span>
+
+        <span className="text-xs font-medium text-white/70">{percentage}%</span>
+      </div>
+
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+        <div
+          className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+    </div>
+  );
 }
 
 function ConfidenceValue({ value }: { value: number | null }) {
   if (value === null) {
-    return <span className="text-xs text-white/20">N/A</span>;
+    return (
+      <div className="w-[120px]">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] text-white/25">N/A</span>
+        </div>
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+          <div className="h-full w-0 rounded-full" />
+        </div>
+      </div>
+    );
   }
 
-  return <span className="text-xs font-medium text-white/60">{value}%</span>;
+  const percentage = Math.min(100, Math.max(0, value));
+
+  return (
+    <div className="w-[120px]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] uppercase tracking-wider text-white/25">
+          Confidence
+        </span>
+
+        <span className="text-xs font-medium text-white/70">{percentage}%</span>
+      </div>
+
+      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+        <div
+          className="h-full rounded-full bg-red-400 transition-all duration-300"
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+    </div>
+  );
 }
 
 function ResultValue({ correct }: { correct: boolean | null }) {
