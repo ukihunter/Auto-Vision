@@ -28,10 +28,14 @@ export type AggregateAIMessage = {
 
 export type AIMessageAvgAggregateOutputType = {
   responseTime: number | null
+  confidence: number | null
+  accuracy: number | null
 }
 
 export type AIMessageSumAggregateOutputType = {
   responseTime: number | null
+  confidence: number | null
+  accuracy: number | null
 }
 
 export type AIMessageMinAggregateOutputType = {
@@ -42,6 +46,9 @@ export type AIMessageMinAggregateOutputType = {
   category: string | null
   responseTime: number | null
   createdAt: Date | null
+  decision: $Enums.AIDecision | null
+  confidence: number | null
+  accuracy: number | null
 }
 
 export type AIMessageMaxAggregateOutputType = {
@@ -52,6 +59,9 @@ export type AIMessageMaxAggregateOutputType = {
   category: string | null
   responseTime: number | null
   createdAt: Date | null
+  decision: $Enums.AIDecision | null
+  confidence: number | null
+  accuracy: number | null
 }
 
 export type AIMessageCountAggregateOutputType = {
@@ -62,16 +72,23 @@ export type AIMessageCountAggregateOutputType = {
   category: number
   responseTime: number
   createdAt: number
+  decision: number
+  confidence: number
+  accuracy: number
   _all: number
 }
 
 
 export type AIMessageAvgAggregateInputType = {
   responseTime?: true
+  confidence?: true
+  accuracy?: true
 }
 
 export type AIMessageSumAggregateInputType = {
   responseTime?: true
+  confidence?: true
+  accuracy?: true
 }
 
 export type AIMessageMinAggregateInputType = {
@@ -82,6 +99,9 @@ export type AIMessageMinAggregateInputType = {
   category?: true
   responseTime?: true
   createdAt?: true
+  decision?: true
+  confidence?: true
+  accuracy?: true
 }
 
 export type AIMessageMaxAggregateInputType = {
@@ -92,6 +112,9 @@ export type AIMessageMaxAggregateInputType = {
   category?: true
   responseTime?: true
   createdAt?: true
+  decision?: true
+  confidence?: true
+  accuracy?: true
 }
 
 export type AIMessageCountAggregateInputType = {
@@ -102,6 +125,9 @@ export type AIMessageCountAggregateInputType = {
   category?: true
   responseTime?: true
   createdAt?: true
+  decision?: true
+  confidence?: true
+  accuracy?: true
   _all?: true
 }
 
@@ -199,6 +225,9 @@ export type AIMessageGroupByOutputType = {
   category: string | null
   responseTime: number | null
   createdAt: Date
+  decision: $Enums.AIDecision | null
+  confidence: number | null
+  accuracy: number | null
   _count: AIMessageCountAggregateOutputType | null
   _avg: AIMessageAvgAggregateOutputType | null
   _sum: AIMessageSumAggregateOutputType | null
@@ -232,6 +261,9 @@ export type AIMessageWhereInput = {
   category?: Prisma.StringNullableFilter<"AIMessage"> | string | null
   responseTime?: Prisma.IntNullableFilter<"AIMessage"> | number | null
   createdAt?: Prisma.DateTimeFilter<"AIMessage"> | Date | string
+  decision?: Prisma.EnumAIDecisionNullableFilter<"AIMessage"> | $Enums.AIDecision | null
+  confidence?: Prisma.IntNullableFilter<"AIMessage"> | number | null
+  accuracy?: Prisma.IntNullableFilter<"AIMessage"> | number | null
   conversation?: Prisma.XOR<Prisma.AIConversationScalarRelationFilter, Prisma.AIConversationWhereInput>
 }
 
@@ -243,6 +275,9 @@ export type AIMessageOrderByWithRelationInput = {
   category?: Prisma.SortOrderInput | Prisma.SortOrder
   responseTime?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  decision?: Prisma.SortOrderInput | Prisma.SortOrder
+  confidence?: Prisma.SortOrderInput | Prisma.SortOrder
+  accuracy?: Prisma.SortOrderInput | Prisma.SortOrder
   conversation?: Prisma.AIConversationOrderByWithRelationInput
   _relevance?: Prisma.AIMessageOrderByRelevanceInput
 }
@@ -258,6 +293,9 @@ export type AIMessageWhereUniqueInput = Prisma.AtLeast<{
   category?: Prisma.StringNullableFilter<"AIMessage"> | string | null
   responseTime?: Prisma.IntNullableFilter<"AIMessage"> | number | null
   createdAt?: Prisma.DateTimeFilter<"AIMessage"> | Date | string
+  decision?: Prisma.EnumAIDecisionNullableFilter<"AIMessage"> | $Enums.AIDecision | null
+  confidence?: Prisma.IntNullableFilter<"AIMessage"> | number | null
+  accuracy?: Prisma.IntNullableFilter<"AIMessage"> | number | null
   conversation?: Prisma.XOR<Prisma.AIConversationScalarRelationFilter, Prisma.AIConversationWhereInput>
 }, "id">
 
@@ -269,6 +307,9 @@ export type AIMessageOrderByWithAggregationInput = {
   category?: Prisma.SortOrderInput | Prisma.SortOrder
   responseTime?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  decision?: Prisma.SortOrderInput | Prisma.SortOrder
+  confidence?: Prisma.SortOrderInput | Prisma.SortOrder
+  accuracy?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.AIMessageCountOrderByAggregateInput
   _avg?: Prisma.AIMessageAvgOrderByAggregateInput
   _max?: Prisma.AIMessageMaxOrderByAggregateInput
@@ -287,6 +328,9 @@ export type AIMessageScalarWhereWithAggregatesInput = {
   category?: Prisma.StringNullableWithAggregatesFilter<"AIMessage"> | string | null
   responseTime?: Prisma.IntNullableWithAggregatesFilter<"AIMessage"> | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"AIMessage"> | Date | string
+  decision?: Prisma.EnumAIDecisionNullableWithAggregatesFilter<"AIMessage"> | $Enums.AIDecision | null
+  confidence?: Prisma.IntNullableWithAggregatesFilter<"AIMessage"> | number | null
+  accuracy?: Prisma.IntNullableWithAggregatesFilter<"AIMessage"> | number | null
 }
 
 export type AIMessageCreateInput = {
@@ -296,6 +340,9 @@ export type AIMessageCreateInput = {
   category?: string | null
   responseTime?: number | null
   createdAt?: Date | string
+  decision?: $Enums.AIDecision | null
+  confidence?: number | null
+  accuracy?: number | null
   conversation: Prisma.AIConversationCreateNestedOneWithoutMessagesInput
 }
 
@@ -307,6 +354,9 @@ export type AIMessageUncheckedCreateInput = {
   category?: string | null
   responseTime?: number | null
   createdAt?: Date | string
+  decision?: $Enums.AIDecision | null
+  confidence?: number | null
+  accuracy?: number | null
 }
 
 export type AIMessageUpdateInput = {
@@ -316,6 +366,9 @@ export type AIMessageUpdateInput = {
   category?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   responseTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decision?: Prisma.NullableEnumAIDecisionFieldUpdateOperationsInput | $Enums.AIDecision | null
+  confidence?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   conversation?: Prisma.AIConversationUpdateOneRequiredWithoutMessagesNestedInput
 }
 
@@ -327,6 +380,9 @@ export type AIMessageUncheckedUpdateInput = {
   category?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   responseTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decision?: Prisma.NullableEnumAIDecisionFieldUpdateOperationsInput | $Enums.AIDecision | null
+  confidence?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type AIMessageCreateManyInput = {
@@ -337,6 +393,9 @@ export type AIMessageCreateManyInput = {
   category?: string | null
   responseTime?: number | null
   createdAt?: Date | string
+  decision?: $Enums.AIDecision | null
+  confidence?: number | null
+  accuracy?: number | null
 }
 
 export type AIMessageUpdateManyMutationInput = {
@@ -346,6 +405,9 @@ export type AIMessageUpdateManyMutationInput = {
   category?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   responseTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decision?: Prisma.NullableEnumAIDecisionFieldUpdateOperationsInput | $Enums.AIDecision | null
+  confidence?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type AIMessageUncheckedUpdateManyInput = {
@@ -356,6 +418,9 @@ export type AIMessageUncheckedUpdateManyInput = {
   category?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   responseTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decision?: Prisma.NullableEnumAIDecisionFieldUpdateOperationsInput | $Enums.AIDecision | null
+  confidence?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type AIMessageListRelationFilter = {
@@ -382,10 +447,15 @@ export type AIMessageCountOrderByAggregateInput = {
   category?: Prisma.SortOrder
   responseTime?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  decision?: Prisma.SortOrder
+  confidence?: Prisma.SortOrder
+  accuracy?: Prisma.SortOrder
 }
 
 export type AIMessageAvgOrderByAggregateInput = {
   responseTime?: Prisma.SortOrder
+  confidence?: Prisma.SortOrder
+  accuracy?: Prisma.SortOrder
 }
 
 export type AIMessageMaxOrderByAggregateInput = {
@@ -396,6 +466,9 @@ export type AIMessageMaxOrderByAggregateInput = {
   category?: Prisma.SortOrder
   responseTime?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  decision?: Prisma.SortOrder
+  confidence?: Prisma.SortOrder
+  accuracy?: Prisma.SortOrder
 }
 
 export type AIMessageMinOrderByAggregateInput = {
@@ -406,10 +479,15 @@ export type AIMessageMinOrderByAggregateInput = {
   category?: Prisma.SortOrder
   responseTime?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  decision?: Prisma.SortOrder
+  confidence?: Prisma.SortOrder
+  accuracy?: Prisma.SortOrder
 }
 
 export type AIMessageSumOrderByAggregateInput = {
   responseTime?: Prisma.SortOrder
+  confidence?: Prisma.SortOrder
+  accuracy?: Prisma.SortOrder
 }
 
 export type AIMessageCreateNestedManyWithoutConversationInput = {
@@ -458,6 +536,10 @@ export type EnumAIMessageRoleFieldUpdateOperationsInput = {
   set?: $Enums.AIMessageRole
 }
 
+export type NullableEnumAIDecisionFieldUpdateOperationsInput = {
+  set?: $Enums.AIDecision | null
+}
+
 export type AIMessageCreateWithoutConversationInput = {
   id?: string
   role: $Enums.AIMessageRole
@@ -465,6 +547,9 @@ export type AIMessageCreateWithoutConversationInput = {
   category?: string | null
   responseTime?: number | null
   createdAt?: Date | string
+  decision?: $Enums.AIDecision | null
+  confidence?: number | null
+  accuracy?: number | null
 }
 
 export type AIMessageUncheckedCreateWithoutConversationInput = {
@@ -474,6 +559,9 @@ export type AIMessageUncheckedCreateWithoutConversationInput = {
   category?: string | null
   responseTime?: number | null
   createdAt?: Date | string
+  decision?: $Enums.AIDecision | null
+  confidence?: number | null
+  accuracy?: number | null
 }
 
 export type AIMessageCreateOrConnectWithoutConversationInput = {
@@ -513,6 +601,9 @@ export type AIMessageScalarWhereInput = {
   category?: Prisma.StringNullableFilter<"AIMessage"> | string | null
   responseTime?: Prisma.IntNullableFilter<"AIMessage"> | number | null
   createdAt?: Prisma.DateTimeFilter<"AIMessage"> | Date | string
+  decision?: Prisma.EnumAIDecisionNullableFilter<"AIMessage"> | $Enums.AIDecision | null
+  confidence?: Prisma.IntNullableFilter<"AIMessage"> | number | null
+  accuracy?: Prisma.IntNullableFilter<"AIMessage"> | number | null
 }
 
 export type AIMessageCreateManyConversationInput = {
@@ -522,6 +613,9 @@ export type AIMessageCreateManyConversationInput = {
   category?: string | null
   responseTime?: number | null
   createdAt?: Date | string
+  decision?: $Enums.AIDecision | null
+  confidence?: number | null
+  accuracy?: number | null
 }
 
 export type AIMessageUpdateWithoutConversationInput = {
@@ -531,6 +625,9 @@ export type AIMessageUpdateWithoutConversationInput = {
   category?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   responseTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decision?: Prisma.NullableEnumAIDecisionFieldUpdateOperationsInput | $Enums.AIDecision | null
+  confidence?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type AIMessageUncheckedUpdateWithoutConversationInput = {
@@ -540,6 +637,9 @@ export type AIMessageUncheckedUpdateWithoutConversationInput = {
   category?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   responseTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decision?: Prisma.NullableEnumAIDecisionFieldUpdateOperationsInput | $Enums.AIDecision | null
+  confidence?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type AIMessageUncheckedUpdateManyWithoutConversationInput = {
@@ -549,6 +649,9 @@ export type AIMessageUncheckedUpdateManyWithoutConversationInput = {
   category?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   responseTime?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  decision?: Prisma.NullableEnumAIDecisionFieldUpdateOperationsInput | $Enums.AIDecision | null
+  confidence?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accuracy?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 
@@ -561,6 +664,9 @@ export type AIMessageSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   category?: boolean
   responseTime?: boolean
   createdAt?: boolean
+  decision?: boolean
+  confidence?: boolean
+  accuracy?: boolean
   conversation?: boolean | Prisma.AIConversationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["aIMessage"]>
 
@@ -574,9 +680,12 @@ export type AIMessageSelectScalar = {
   category?: boolean
   responseTime?: boolean
   createdAt?: boolean
+  decision?: boolean
+  confidence?: boolean
+  accuracy?: boolean
 }
 
-export type AIMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "conversationId" | "role" | "content" | "category" | "responseTime" | "createdAt", ExtArgs["result"]["aIMessage"]>
+export type AIMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "conversationId" | "role" | "content" | "category" | "responseTime" | "createdAt" | "decision" | "confidence" | "accuracy", ExtArgs["result"]["aIMessage"]>
 export type AIMessageInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   conversation?: boolean | Prisma.AIConversationDefaultArgs<ExtArgs>
 }
@@ -594,6 +703,9 @@ export type $AIMessagePayload<ExtArgs extends runtime.Types.Extensions.InternalA
     category: string | null
     responseTime: number | null
     createdAt: Date
+    decision: $Enums.AIDecision | null
+    confidence: number | null
+    accuracy: number | null
   }, ExtArgs["result"]["aIMessage"]>
   composites: {}
 }
@@ -971,6 +1083,9 @@ export interface AIMessageFieldRefs {
   readonly category: Prisma.FieldRef<"AIMessage", 'String'>
   readonly responseTime: Prisma.FieldRef<"AIMessage", 'Int'>
   readonly createdAt: Prisma.FieldRef<"AIMessage", 'DateTime'>
+  readonly decision: Prisma.FieldRef<"AIMessage", 'AIDecision'>
+  readonly confidence: Prisma.FieldRef<"AIMessage", 'Int'>
+  readonly accuracy: Prisma.FieldRef<"AIMessage", 'Int'>
 }
     
 

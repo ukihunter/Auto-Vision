@@ -160,7 +160,10 @@ export const AIMessageScalarFieldEnum = {
   content: 'content',
   category: 'category',
   responseTime: 'responseTime',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  decision: 'decision',
+  confidence: 'confidence',
+  accuracy: 'accuracy'
 } as const
 
 export type AIMessageScalarFieldEnum = (typeof AIMessageScalarFieldEnum)[keyof typeof AIMessageScalarFieldEnum]
