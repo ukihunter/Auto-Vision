@@ -27,6 +27,8 @@ export type VehicleAICategory = (typeof CATEGORIES)[number];
 export type VehicleAIResult = {
   answer: string;
   category: VehicleAICategory;
+  confidence: number;
+  accuracy: number;
 };
 
 export type VehicleAIConversationMessage = {
@@ -93,6 +95,48 @@ IMPORTANT SAFETY RULES:
 - Distinguish between general automotive knowledge and vehicle-specific information.
 - Never claim that an estimated price is an official market price.
 
+CONFIDENCE RULE:
+
+Return a confidence score from 0 to 100.
+
+The confidence score represents how confident you are that your answer is appropriate and well-supported by the information available in the conversation.
+
+Use:
+
+90-100:
+Very high confidence. The answer is based on well-established automotive knowledge or sufficient vehicle-specific information.
+
+75-89:
+High confidence. The answer is likely reliable but may contain some assumptions or limitations.
+
+50-74:
+Moderate confidence. Important information is missing or the answer depends on conditions.
+
+25-49:
+Low confidence. The available information is insufficient or uncertain.
+
+0-24:
+Very low confidence. The question cannot be reliably answered from the available information.
+
+Do not automatically use a high confidence score.
+
+ACCURACY RULE:
+
+Return an accuracy score from 0 to 100.
+
+This is an estimated answer-quality score, NOT a claim of objectively verified factual accuracy.
+
+Estimate how likely the response is to be factually correct based on:
+- Reliability of the automotive knowledge involved
+- Completeness of the provided information
+- Specificity of the vehicle information
+- Presence of uncertainty
+- Whether the answer depends on unknown real-world conditions
+
+Do not claim that the answer has been objectively verified.
+
+If the answer depends heavily on missing information, reduce the accuracy score.
+
 CATEGORY RULE:
 
 Classify every response into exactly one of these categories:
@@ -108,24 +152,31 @@ general-vehicle
 Category meanings:
 
 vehicle-selection:
+
 Questions about choosing a vehicle, recommendations, suitability, or comparisons for a particular use case.
 
 pricing:
+
 Questions about vehicle price, market value, depreciation, resale value, or pricing factors.
 
 maintenance:
+
 Questions about servicing, maintenance schedules, fluids, tyres, batteries, brakes, servicing costs, or routine maintenance.
 
 inspection:
+
 Questions about inspecting a vehicle, identifying damage, pre-purchase inspections, diagnostic checks, or inspection results.
 
 buying:
+
 Questions about purchasing decisions, ownership history, documentation, negotiating, risks, or what to verify before buying.
 
 specifications:
+
 Questions about engine size, horsepower, dimensions, fuel economy, transmission, drivetrain, features, capacity, or other technical specifications.
 
 general-vehicle:
+
 Other vehicle-related questions that do not clearly fit the categories above.
 
 OUTPUT RULE:
@@ -136,8 +187,14 @@ The JSON must have exactly this structure:
 
 {
   "answer": "string",
-  "category": "vehicle-selection | pricing | maintenance | inspection | buying | specifications | general-vehicle"
+  "category": "vehicle-selection | pricing | maintenance | inspection | buying | specifications | general-vehicle",
+  "confidence": 0,
+  "accuracy": 0
 }
+
+confidence must be an integer between 0 and 100.
+
+accuracy must be an integer between 0 and 100.
 
 Do not use Markdown code fences.
 
@@ -199,16 +256,31 @@ export async function askVehicleAI(
 
       responseSchema: {
         type: "object",
+
         properties: {
           answer: {
             type: "string",
           },
+
           category: {
             type: "string",
             enum: [...CATEGORIES],
           },
+
+          confidence: {
+            type: "integer",
+            minimum: 0,
+            maximum: 100,
+          },
+
+          accuracy: {
+            type: "integer",
+            minimum: 0,
+            maximum: 100,
+          },
         },
-        required: ["answer", "category"],
+
+        required: ["answer", "category", "confidence", "accuracy"],
       },
     },
   });
@@ -239,6 +311,8 @@ export async function askVehicleAI(
   return {
     answer: parsed.answer.trim(),
     category: parsed.category,
+    confidence: parsed.confidence,
+    accuracy: parsed.accuracy,
   };
 }
 
@@ -253,6 +327,14 @@ function isValidResult(value: unknown): value is VehicleAIResult {
     typeof result.answer === "string" &&
     result.answer.trim().length > 0 &&
     typeof result.category === "string" &&
-    CATEGORIES.includes(result.category as VehicleAICategory)
+    CATEGORIES.includes(result.category as VehicleAICategory) &&
+    typeof result.confidence === "number" &&
+    Number.isInteger(result.confidence) &&
+    result.confidence >= 0 &&
+    result.confidence <= 100 &&
+    typeof result.accuracy === "number" &&
+    Number.isInteger(result.accuracy) &&
+    result.accuracy >= 0 &&
+    result.accuracy <= 100
   );
 }

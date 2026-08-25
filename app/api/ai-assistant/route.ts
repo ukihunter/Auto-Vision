@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 import { askVehicleAI } from "@/lib/ai/gemini";
-import { AIMessageRole } from "@/generated/prisma/browser";
+import { AIDecision, AIMessageRole } from "@/generated/prisma/browser";
 
 type ConversationMessage = {
   role: "user" | "assistant";
@@ -137,19 +137,81 @@ export async function POST(request: NextRequest) {
       throw new Error("AI returned an invalid response.");
     }
 
+    // ---------------------------------------------------------
+    // Validate AI scores
+    // ---------------------------------------------------------
+
+    const confidence =
+      Number.isInteger(result.confidence) &&
+      result.confidence >= 0 &&
+      result.confidence <= 100
+        ? result.confidence
+        : null;
+
+    const accuracy =
+      Number.isInteger(result.accuracy) &&
+      result.accuracy >= 0 &&
+      result.accuracy <= 100
+        ? result.accuracy
+        : null;
+
+    // ---------------------------------------------------------
+    // Determine AI decision
+    // ---------------------------------------------------------
+
+    const isOffTopic =
+      result.answer.trim() ===
+      "I’m Auto-Vision AI, so I can only help with vehicle-related questions. Try asking me about a car, motorcycle, vehicle problem, maintenance issue, pricing, inspection, specifications, or buying decision.";
+
+    const decision = isOffTopic ? AIDecision.REJECTED : AIDecision.ALLOWED;
+
+    // ---------------------------------------------------------
+    // Calculate response time
+    // ---------------------------------------------------------
+
     const responseTime = Date.now() - startedAt;
 
     // ---------------------------------------------------------
     // Save ASSISTANT message
     // ---------------------------------------------------------
 
-    await prisma.aIMessage.create({
+    const assistantMessage = await prisma.aIMessage.create({
       data: {
         conversationId: conversation.id,
         role: AIMessageRole.assistant,
         content: result.answer.trim(),
         category: result.category,
+
+        // New AI metrics
+        confidence,
+        accuracy,
+
+        // Decision
+        decision,
+
+        // Performance
         responseTime,
+      },
+    });
+
+    // ---------------------------------------------------------
+    // Update conversation
+    // ---------------------------------------------------------
+
+    await prisma.aIConversation.update({
+      where: {
+        id: conversation.id,
+      },
+      data: {
+        updatedAt: new Date(),
+
+        // Give newly created conversations a useful title.
+        ...(conversation.title
+          ? {}
+          : {
+              title:
+                message.length > 60 ? `${message.slice(0, 57)}...` : message,
+            }),
       },
     });
 
@@ -159,9 +221,20 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       conversationId: conversation.id,
+
       message: result.answer.trim(),
+
       category: result.category,
+
+      confidence,
+
+      accuracy,
+
+      decision,
+
       responseTime,
+
+      messageId: assistantMessage.id,
     });
   } catch (error) {
     console.error("AI assistant error:", error);
