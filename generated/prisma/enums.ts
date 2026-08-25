@@ -35,6 +35,16 @@ export const VehicleStatus = {
 export type VehicleStatus = (typeof VehicleStatus)[keyof typeof VehicleStatus]
 
 
+export const AIDecision = {
+  ALLOWED: 'ALLOWED',
+  REJECTED: 'REJECTED',
+  BLOCKED: 'BLOCKED',
+  ESCALATED: 'ESCALATED'
+} as const
+
+export type AIDecision = (typeof AIDecision)[keyof typeof AIDecision]
+
+
 export const AIMessageRole = {
   user: 'user',
   assistant: 'assistant'

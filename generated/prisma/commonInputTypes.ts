@@ -274,6 +274,13 @@ export type EnumAIMessageRoleFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel> | $Enums.AIMessageRole
 }
 
+export type EnumAIDecisionNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.AIDecision | Prisma.EnumAIDecisionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.AIDecision[] | null
+  notIn?: $Enums.AIDecision[] | null
+  not?: Prisma.NestedEnumAIDecisionNullableFilter<$PrismaModel> | $Enums.AIDecision | null
+}
+
 export type EnumAIMessageRoleWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.AIMessageRole | Prisma.EnumAIMessageRoleFieldRefInput<$PrismaModel>
   in?: $Enums.AIMessageRole[]
@@ -282,6 +289,16 @@ export type EnumAIMessageRoleWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel>
   _max?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel>
+}
+
+export type EnumAIDecisionNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AIDecision | Prisma.EnumAIDecisionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.AIDecision[] | null
+  notIn?: $Enums.AIDecision[] | null
+  not?: Prisma.NestedEnumAIDecisionNullableWithAggregatesFilter<$PrismaModel> | $Enums.AIDecision | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAIDecisionNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAIDecisionNullableFilter<$PrismaModel>
 }
 
 export type JsonFilter<$PrismaModel = never> =
@@ -629,6 +646,13 @@ export type NestedEnumAIMessageRoleFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel> | $Enums.AIMessageRole
 }
 
+export type NestedEnumAIDecisionNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.AIDecision | Prisma.EnumAIDecisionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.AIDecision[] | null
+  notIn?: $Enums.AIDecision[] | null
+  not?: Prisma.NestedEnumAIDecisionNullableFilter<$PrismaModel> | $Enums.AIDecision | null
+}
+
 export type NestedEnumAIMessageRoleWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.AIMessageRole | Prisma.EnumAIMessageRoleFieldRefInput<$PrismaModel>
   in?: $Enums.AIMessageRole[]
@@ -637,6 +661,16 @@ export type NestedEnumAIMessageRoleWithAggregatesFilter<$PrismaModel = never> = 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel>
   _max?: Prisma.NestedEnumAIMessageRoleFilter<$PrismaModel>
+}
+
+export type NestedEnumAIDecisionNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AIDecision | Prisma.EnumAIDecisionFieldRefInput<$PrismaModel> | null
+  in?: $Enums.AIDecision[] | null
+  notIn?: $Enums.AIDecision[] | null
+  not?: Prisma.NestedEnumAIDecisionNullableWithAggregatesFilter<$PrismaModel> | $Enums.AIDecision | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAIDecisionNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAIDecisionNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumAIInspectionStatusFilter<$PrismaModel = never> = {

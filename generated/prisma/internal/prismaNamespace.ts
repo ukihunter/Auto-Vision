@@ -1008,7 +1008,10 @@ export const AIMessageScalarFieldEnum = {
   content: 'content',
   category: 'category',
   responseTime: 'responseTime',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  decision: 'decision',
+  confidence: 'confidence',
+  accuracy: 'accuracy'
 } as const
 
 export type AIMessageScalarFieldEnum = (typeof AIMessageScalarFieldEnum)[keyof typeof AIMessageScalarFieldEnum]
@@ -1211,6 +1214,13 @@ export type EnumVehicleStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Pr
  * Reference to a field of type 'AIMessageRole'
  */
 export type EnumAIMessageRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AIMessageRole'>
+    
+
+
+/**
+ * Reference to a field of type 'AIDecision'
+ */
+export type EnumAIDecisionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AIDecision'>
     
 
 
