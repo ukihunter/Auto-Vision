@@ -46,3 +46,69 @@ certificates
 
 certs/
 server.js
+
+# ============================================================
+# Python
+# ============================================================
+
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.python-version
+
+# Virtual environment
+.venv/
+venv/
+env/
+ENV/
+
+# ============================================================
+# ML Models (generated after training)
+# ============================================================
+
+
+ml/models/*.pkl
+ml/models/*.joblib
+ml/models/*.onnx
+
+# Training outputs
+# ml/models/test_predictions.csv
+# ml/models/error_analysis.csv
+# ml/models/feature_importance.csv
+# ml/models/test_residuals.json
+# ml/models/reliability_calibration.json
+# ml/models/blend_calibration.json
+# ml/models/inference_validation.csv
+
+# Keep model metadata if you want versioned
+# (remove this line if you want to commit it)
+# ml/models/model_metadata.json
+
+# ============================================================
+# Logs
+# ============================================================
+
+*.log
+logs/
+
+# ============================================================
+# Jupyter
+# ============================================================
+
+.ipynb_checkpoints/
+
+# ============================================================
+# IDE
+# ============================================================
+
+.vscode/
+.idea/
+
+# ============================================================
+# OS
+# ============================================================
+
+.DS_Store
+Thumbs.db
