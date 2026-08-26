@@ -23,46 +23,46 @@ type PredictionRequest = {
   condition: string;
 };
 
+type PythonPredictionData = {
+  price: number;
+  priceMillions: number;
+  minPrice: number;
+  maxPrice: number;
+  minPriceMillions: number;
+  maxPriceMillions: number;
+  reliability: string;
+  reliabilityNote: string;
+  similarVehiclesInTrainingData: number;
+  intervalBasis?: string;
+  intervalHalfWidthPercent: number;
+};
+
+type PythonVehicleData = {
+  brand: string;
+  model: string;
+  year: number;
+  mileage: number;
+  fuelType: string;
+  transmission: string;
+  engineCapacity: number;
+  condition: string;
+};
+
+type PythonModelData = {
+  name: string;
+  type: string;
+  testMAPE: number;
+  testR2: number;
+};
+
 type PythonPrediction = {
   success: boolean;
 
-  prediction?: {
-    price: number;
-    priceMillions: number;
+  prediction?: PythonPredictionData;
 
-    minPrice: number;
-    maxPrice: number;
+  vehicle?: PythonVehicleData;
 
-    minPriceMillions: number;
-    maxPriceMillions: number;
-
-    reliability: string;
-    reliabilityNote: string;
-
-    similarVehiclesInTrainingData: number;
-
-    intervalBasis?: string;
-
-    intervalHalfWidthPercent: number;
-  };
-
-  vehicle?: {
-    brand: string;
-    model: string;
-    year: number;
-    mileage: number;
-    fuelType: string;
-    transmission: string;
-    engineCapacity: number;
-    condition: string;
-  };
-
-  model?: {
-    name: string;
-    type: string;
-    testMAPE: number;
-    testR2: number;
-  };
+  model?: PythonModelData;
 
   error?: string;
 };
@@ -88,9 +88,11 @@ function runPythonPrediction(args: string[]): Promise<PythonPrediction> {
     if (!pythonExecutable) {
       reject(
         new Error(
-          `Python virtual environment not found.\nExpected one of:\n${pythonCandidates.join(
-            "\n",
-          )}`,
+          [
+            "Python virtual environment not found.",
+            "Expected one of:",
+            ...pythonCandidates,
+          ].join("\n"),
         ),
       );
 
@@ -106,11 +108,17 @@ function runPythonPrediction(args: string[]): Promise<PythonPrediction> {
     }
 
     console.log("==================================================");
+
     console.log("[prediction] Starting Python prediction");
+
     console.log("[prediction] Working directory:", mlDirectory);
-    console.log("[prediction] Python:", pythonExecutable);
-    console.log("[prediction] Script:", pythonScript);
+
+    console.log("[prediction] Python executable:", pythonExecutable);
+
+    console.log("[prediction] Python script:", pythonScript);
+
     console.log("[prediction] Arguments:", args);
+
     console.log("==================================================");
 
     const python = spawn(pythonExecutable, [pythonScript, ...args], {
@@ -167,7 +175,7 @@ function runPythonPrediction(args: string[]): Promise<PythonPrediction> {
 
         resolve(result);
       } catch {
-        console.error("[prediction] Invalid Python JSON:", output);
+        console.error("[prediction] Python returned invalid JSON:", output);
 
         reject(new Error("Python prediction returned invalid JSON."));
       }
@@ -177,13 +185,22 @@ function runPythonPrediction(args: string[]): Promise<PythonPrediction> {
 
 /* ============================================================
    GET
-   Fetch prediction history
+   GET /api/prediction
+
+   Returns ALL VehiclePrediction records.
+
+   Used by:
+   /admin/predictions
 ============================================================ */
 
 export async function GET() {
   console.log("[prediction] GET /api/prediction");
 
   try {
+    /* ========================================================
+       AUTH
+    ======================================================== */
+
     const session = await auth();
 
     if (!session?.user?.id) {
@@ -198,21 +215,9 @@ export async function GET() {
       );
     }
 
-    /*
-     * IMPORTANT:
-     *
-     * This returns all VehiclePrediction records.
-     *
-     * If you later want normal users to see only their own
-     * predictions, change this to:
-     *
-     * where: {
-     *   userId: session.user.id,
-     * }
-     *
-     * For the ADMIN prediction dashboard, we currently
-     * return all prediction records.
-     */
+    /* ========================================================
+       GET ALL PREDICTIONS
+    ======================================================== */
 
     const predictions = await prisma.vehiclePrediction.findMany({
       orderBy: {
@@ -267,10 +272,77 @@ export async function GET() {
       },
     });
 
+    /* ========================================================
+       CONVERT PRISMA DECIMAL VALUES
+
+       Prisma Decimal objects aren't ideal for directly
+       consuming in client-side UI.
+
+       Convert them to numbers before returning JSON.
+    ======================================================== */
+
+    const formattedPredictions = predictions.map((prediction) => ({
+      id: prediction.id,
+      userId: prediction.userId,
+
+      /* Vehicle */
+
+      brand: prediction.brand,
+      model: prediction.model,
+      year: prediction.year,
+      mileage: prediction.mileage,
+      fuelType: prediction.fuelType,
+      transmission: prediction.transmission,
+      engineCapacity: prediction.engineCapacity,
+      condition: prediction.condition,
+
+      /* Prediction */
+
+      price: Number(prediction.price),
+
+      priceMillions: Number(prediction.priceMillions),
+
+      minPrice: Number(prediction.minPrice),
+
+      maxPrice: Number(prediction.maxPrice),
+
+      minPriceMillions: Number(prediction.minPriceMillions),
+
+      maxPriceMillions: Number(prediction.maxPriceMillions),
+
+      reliability: prediction.reliability,
+
+      reliabilityNote: prediction.reliabilityNote,
+
+      similarVehiclesInTrainingData: prediction.similarVehiclesInTrainingData,
+
+      intervalBasis: prediction.intervalBasis,
+
+      intervalHalfWidthPercent: Number(prediction.intervalHalfWidthPercent),
+
+      /* Model */
+
+      modelName: prediction.modelName,
+
+      modelType: prediction.modelType,
+
+      testMAPE: Number(prediction.testMAPE),
+
+      testR2: Number(prediction.testR2),
+
+      /* Date */
+
+      createdAt: prediction.createdAt.toISOString(),
+    }));
+
+    console.log(
+      `[prediction] Returning ${formattedPredictions.length} prediction records`,
+    );
+
     return NextResponse.json(
       {
         success: true,
-        predictions,
+        predictions: formattedPredictions,
       },
       {
         status: 200,
@@ -293,7 +365,11 @@ export async function GET() {
 
 /* ============================================================
    POST
-   Generate + save prediction
+   POST /api/prediction
+
+   Generates prediction using Python,
+   saves it to VehiclePrediction,
+   and returns the prediction.
 ============================================================ */
 
 export async function POST(request: Request) {
@@ -311,7 +387,7 @@ export async function POST(request: Request) {
     const session = await auth();
 
     if (!session?.user?.id) {
-      console.warn("[prediction] Unauthorized request");
+      console.warn("[prediction] Unauthorized prediction request");
 
       return NextResponse.json(
         {
@@ -329,7 +405,7 @@ export async function POST(request: Request) {
     console.log("[prediction] Authenticated user:", userId);
 
     /* ========================================================
-       READ REQUEST
+       READ REQUEST BODY
     ======================================================== */
 
     let body: PredictionRequest;
@@ -379,8 +455,14 @@ export async function POST(request: Request) {
     }
 
     const year = Number(body.year);
+
     const mileage = Number(body.mileage);
+
     const engineCapacity = Number(body.engineCapacity);
+
+    /* ========================================================
+       NUMBER VALIDATION
+    ======================================================== */
 
     if (
       !Number.isFinite(year) ||
@@ -435,7 +517,7 @@ export async function POST(request: Request) {
     }
 
     /* ========================================================
-       PYTHON ARGUMENTS
+       BUILD PYTHON ARGUMENTS
     ======================================================== */
 
     const pythonArgs = [
@@ -464,25 +546,25 @@ export async function POST(request: Request) {
       String(body.condition),
     ];
 
-    console.log("[prediction] Python arguments:", pythonArgs);
+    console.log("[prediction] Sending arguments to Python:", pythonArgs);
 
     /* ========================================================
        RUN PYTHON
     ======================================================== */
 
-    const prediction = await runPythonPrediction(pythonArgs);
+    const result = await runPythonPrediction(pythonArgs);
 
-    console.log("[prediction] Python result:", prediction);
+    console.log("[prediction] Python result:", result);
 
     /* ========================================================
-       PYTHON ERROR
+       CHECK PYTHON SUCCESS
     ======================================================== */
 
-    if (!prediction.success) {
+    if (!result.success) {
       return NextResponse.json(
         {
           success: false,
-          error: prediction.error || "Python prediction failed.",
+          error: result.error || "Python prediction failed.",
         },
         {
           status: 500,
@@ -491,11 +573,17 @@ export async function POST(request: Request) {
     }
 
     /* ========================================================
-       VERIFY PYTHON RESPONSE
+       CHECK PYTHON DATA
+
+       IMPORTANT:
+       Extract the optional values AFTER this check.
+
+       This completely fixes:
+       "'result.vehicle' is possibly 'undefined'"
     ======================================================== */
 
-    if (!prediction.prediction || !prediction.vehicle || !prediction.model) {
-      console.error("[prediction] Incomplete Python response:", prediction);
+    if (!result.prediction || !result.vehicle || !result.model) {
+      console.error("[prediction] Missing prediction data:", result);
 
       return NextResponse.json(
         {
@@ -508,98 +596,130 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = prediction;
+    /* ========================================================
+       SAFE DATA
+
+       TypeScript now knows these cannot be undefined.
+    ======================================================== */
+
+    const vehicle = result.vehicle;
+
+    const prediction = result.prediction;
+
+    const model = result.model;
 
     /* ========================================================
        SAVE TO DATABASE
     ======================================================== */
 
-    const savedPrediction = await prisma.vehiclePrediction.create({
-      data: {
-        /* User */
+    console.log("[prediction] Saving prediction to database...");
 
-        userId,
+    let savedPrediction;
 
-        /* ==================================================
-             VEHICLE
-          ================================================== */
+    try {
+      savedPrediction = await prisma.vehiclePrediction.create({
+        data: {
+          /* ================================================
+               USER
+            ================================================ */
 
-        brand: result.vehicle.brand,
+          userId,
 
-        model: result.vehicle.model,
+          /* ================================================
+               VEHICLE INFORMATION
+            ================================================ */
 
-        year: result.vehicle.year,
+          brand: vehicle.brand,
 
-        mileage: Math.round(result.vehicle.mileage),
+          model: vehicle.model,
 
-        fuelType: result.vehicle.fuelType,
+          year: vehicle.year,
 
-        transmission: result.vehicle.transmission,
+          mileage: Math.round(vehicle.mileage),
 
-        engineCapacity: Math.round(result.vehicle.engineCapacity),
+          fuelType: vehicle.fuelType,
 
-        condition: result.vehicle.condition,
+          transmission: vehicle.transmission,
 
-        /* ==================================================
-             PREDICTION
-          ================================================== */
+          engineCapacity: Math.round(vehicle.engineCapacity),
 
-        price: result.prediction.price,
+          condition: vehicle.condition,
 
-        priceMillions: result.prediction.priceMillions,
+          /* ================================================
+               PREDICTION INFORMATION
+            ================================================ */
 
-        minPrice: result.prediction.minPrice,
+          price: prediction.price,
 
-        maxPrice: result.prediction.maxPrice,
+          priceMillions: prediction.priceMillions,
 
-        minPriceMillions: result.prediction.minPriceMillions,
+          minPrice: prediction.minPrice,
 
-        maxPriceMillions: result.prediction.maxPriceMillions,
+          maxPrice: prediction.maxPrice,
 
-        reliability: result.prediction.reliability,
+          minPriceMillions: prediction.minPriceMillions,
 
-        reliabilityNote: result.prediction.reliabilityNote,
+          maxPriceMillions: prediction.maxPriceMillions,
 
-        similarVehiclesInTrainingData:
-          result.prediction.similarVehiclesInTrainingData,
+          reliability: prediction.reliability,
 
-        intervalBasis: result.prediction.intervalBasis ?? null,
+          reliabilityNote: prediction.reliabilityNote,
 
-        intervalHalfWidthPercent: result.prediction.intervalHalfWidthPercent,
+          similarVehiclesInTrainingData:
+            prediction.similarVehiclesInTrainingData,
 
-        /* ==================================================
-             MODEL
-          ================================================== */
+          intervalBasis: prediction.intervalBasis ?? null,
 
-        modelName: result.model.name,
+          intervalHalfWidthPercent: prediction.intervalHalfWidthPercent,
 
-        modelType: result.model.type,
+          /* ================================================
+               MODEL PERFORMANCE
+            ================================================ */
 
-        testMAPE: result.model.testMAPE,
+          modelName: model.name,
 
-        testR2: result.model.testR2,
-      },
-    });
+          modelType: model.type,
 
-    console.log("[prediction] Saved:", savedPrediction.id);
+          testMAPE: model.testMAPE,
+
+          testR2: model.testR2,
+        },
+      });
+
+      console.log("[prediction] Prediction saved:", savedPrediction.id);
+    } catch (databaseError) {
+      console.error("[prediction] Database save failed:", databaseError);
+
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Prediction was generated but could not be saved to the database.",
+        },
+        {
+          status: 500,
+        },
+      );
+    }
 
     /* ========================================================
-       RETURN RESULT
+       RETURN PREDICTION
     ======================================================== */
 
     return NextResponse.json(
       {
         success: true,
 
-        prediction: result.prediction,
+        prediction,
 
-        vehicle: result.vehicle,
+        vehicle,
 
-        model: result.model,
+        model,
 
         savedPrediction: {
           id: savedPrediction.id,
-          createdAt: savedPrediction.createdAt,
+
+          createdAt: savedPrediction.createdAt.toISOString(),
         },
       },
       {
