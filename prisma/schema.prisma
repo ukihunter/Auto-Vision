@@ -36,6 +36,7 @@ model User {
 
   aiInspections AIInspection[]
   aiConversations AIConversation[]
+  vehiclePredictions VehiclePrediction[]
 }
 
 model Account {
@@ -179,5 +180,51 @@ model AIInspection {
 
   @@index([userId])
   @@index([status])
+  @@index([createdAt])
+}
+
+model VehiclePrediction {
+  id     String @id @default(cuid())
+  userId String
+
+  // Vehicle information
+  brand          String
+  model          String
+  year           Int
+  mileage        Int
+  fuelType       String
+  transmission   String
+  engineCapacity Int
+  condition      String
+
+  // Prediction information
+  price            Decimal @db.Decimal(15, 2)
+  priceMillions    Decimal @db.Decimal(15, 2)
+
+  minPrice         Decimal @db.Decimal(15, 2)
+  maxPrice         Decimal @db.Decimal(15, 2)
+
+  minPriceMillions Decimal @db.Decimal(15, 2)
+  maxPriceMillions Decimal @db.Decimal(15, 2)
+
+  reliability                    String
+  reliabilityNote               String @db.Text
+  similarVehiclesInTrainingData Int
+
+  intervalBasis           String?
+  intervalHalfWidthPercent Decimal @db.Decimal(10, 2)
+
+  // Model performance
+  modelName String
+  modelType String
+
+  testMAPE Decimal @db.Decimal(10, 4)
+  testR2   Decimal @db.Decimal(10, 4)
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
   @@index([createdAt])
 }
