@@ -22,7 +22,8 @@ MODEL_DIR = BASE_DIR / "models"
 MODEL_PATH = MODEL_DIR / "vehicle_price_model.cbm"
 METADATA_PATH = MODEL_DIR / "model_metadata.json"
 RELIABILITY_PATH = MODEL_DIR / "reliability_calibration.json"
-TRAINING_DATA_PATH = BASE_DIR / "data" / "vehicles.csv"
+TRAINING_DATA_PATH = BASE_DIR / "data" / "vehicles_cleaned.csv"
+SIMILARITY_REFERENCE_PATH = MODEL_DIR / "training_similarity_reference.csv"
 
 
 # ============================================================
@@ -73,21 +74,9 @@ MODEL_FEATURES = [
     "Engine (cc)",
     "Gear",
     "Fuel Type",
-    "Millage(KM)",
-    "Town",
-    "Leasing",
     "Condition",
-    "AIR CONDITION",
-    "POWER STEERING",
-    "POWER MIRROR",
-    "POWER WINDOW",
     "VehicleAge",
-    "MileagePerYear",
-    "ListingYear",
-    "ListingMonth",
-    "ListingQuarter",
     "EngineSizeCategory",
-    "MileageCategory",
     "BrandModel",
     "VehicleVariant",
 ]
@@ -98,20 +87,8 @@ CATEGORICAL_FEATURES = [
     "Model",
     "Gear",
     "Fuel Type",
-    "Town",
-    "Leasing",
     "Condition",
-    "AIR CONDITION",
-    "POWER STEERING",
-    "POWER MIRROR",   # FIX: was "POWER_MIRROR" (underscore) previously.
-                       # train_v2.py / the .cbm model use "POWER MIRROR"
-                       # (space) throughout. The mismatched name meant
-                       # this list never matched the trained categorical
-                       # feature set, silently breaking the parity this
-                       # constant was supposed to guarantee.
-    "POWER WINDOW",
     "EngineSizeCategory",
-    "MileageCategory",
     "BrandModel",
     "VehicleVariant",
 ]
@@ -156,37 +133,50 @@ def load_reliability_calibration() -> dict[str, Any]:
         return {}
 
 
-_TRAINING_GROUP_COUNTS_CACHE: dict[tuple[str, str], int] | None = None
+_SIMILARITY_REFERENCE_CACHE: pd.DataFrame | None = None
 
 
-def load_training_group_counts() -> dict[tuple[str, str], int]:
-    """
-    Brand+Model record counts from the training data, used to decide
-    how much to trust a given prediction (see Section 11 / rare
-    vehicle handling). Cached in-process since predict() may be
-    called many times (e.g. from validate.py).
-    """
-    global _TRAINING_GROUP_COUNTS_CACHE
-
-    if _TRAINING_GROUP_COUNTS_CACHE is not None:
-        return _TRAINING_GROUP_COUNTS_CACHE
-
-    if not TRAINING_DATA_PATH.exists():
-        _TRAINING_GROUP_COUNTS_CACHE = {}
-        return _TRAINING_GROUP_COUNTS_CACHE
-
+def load_similarity_reference() -> pd.DataFrame:
+    """Load only rows actually used to fit the final model (train+validation)."""
+    global _SIMILARITY_REFERENCE_CACHE
+    if _SIMILARITY_REFERENCE_CACHE is not None:
+        return _SIMILARITY_REFERENCE_CACHE
+    if not SIMILARITY_REFERENCE_PATH.exists():
+        _SIMILARITY_REFERENCE_CACHE = pd.DataFrame()
+        return _SIMILARITY_REFERENCE_CACHE
     try:
-        df = pd.read_csv(TRAINING_DATA_PATH)
-        df["Brand"] = df["Brand"].astype(str).str.strip().str.upper()
-        df["Model"] = df["Model"].astype(str).str.strip().str.upper()
-        counts = df.groupby(["Brand", "Model"]).size().to_dict()
-        _TRAINING_GROUP_COUNTS_CACHE = {
-            (str(b).upper(), str(m).upper()): int(c) for (b, m), c in counts.items()
-        }
+        df = pd.read_csv(SIMILARITY_REFERENCE_PATH)
+        for c in ["Brand", "Model", "Gear", "Fuel Type", "Condition"]:
+            df[c] = df[c].astype(str).str.strip()
+        _SIMILARITY_REFERENCE_CACHE = df
     except Exception:
-        _TRAINING_GROUP_COUNTS_CACHE = {}
+        _SIMILARITY_REFERENCE_CACHE = pd.DataFrame()
+    return _SIMILARITY_REFERENCE_CACHE
 
-    return _TRAINING_GROUP_COUNTS_CACHE
+
+def count_comparable_training_vehicles(
+    brand: str, model_name: str, year: int, engine_capacity: float,
+    fuel_type: str, transmission: str, condition: str,
+) -> int:
+    """Count genuinely comparable rows, not merely all rows sharing Brand+Model."""
+    df = load_similarity_reference()
+    if df.empty:
+        return 0
+    same = df[
+        (df["Brand"].astype(str).str.upper() == brand.upper())
+        & (df["Model"].astype(str).str.upper() == model_name.upper())
+        & (df["Gear"].astype(str).str.lower() == transmission.lower())
+        & (df["Fuel Type"].astype(str).str.lower() == fuel_type.lower())
+        & (df["Condition"].astype(str).str.upper() == condition.upper())
+    ].copy()
+    if same.empty:
+        return 0
+    engine_tol = max(150.0, float(engine_capacity) * 0.10)
+    mask = (
+        (pd.to_numeric(same["YOM"], errors="coerce").sub(float(year)).abs() <= 2)
+        & (pd.to_numeric(same["Engine (cc)"], errors="coerce").sub(float(engine_capacity)).abs() <= engine_tol)
+    )
+    return int(mask.sum())
 
 
 # ============================================================
@@ -251,6 +241,19 @@ def normalize_category(value: Any) -> str:
     return value
 
 
+def normalize_fuel(value: Any) -> str:
+    v = normalize_category(value)
+    return {"petrol": "Petrol", "gasoline": "Petrol", "diesel": "Diesel", "hybrid": "Hybrid", "electric": "Electric", "ev": "Electric"}.get(v.lower(), v.title())
+
+def normalize_transmission(value: Any) -> str:
+    v = normalize_category(value)
+    return {"auto": "Automatic", "automatic": "Automatic", "manual": "Manual", "mt": "Manual"}.get(v.lower(), v.title())
+
+def normalize_condition(value: Any) -> str:
+    v = normalize_category(value)
+    return {"used": "USED", "use": "USED", "second hand": "USED", "second-hand": "USED", "new": "NEW", "brand new": "NEW"}.get(v.lower(), v.upper())
+
+
 # ============================================================
 # EXACT TRAINING FEATURE ENGINEERING
 #
@@ -265,9 +268,9 @@ def build_features(data: dict[str, Any]) -> pd.DataFrame:
     year = int(data["year"])
     mileage = float(data["mileage"])
     engine_capacity = float(data["engineCapacity"])
-    fuel_type = normalize_category(data["fuelType"])
-    transmission = normalize_category(data["transmission"])
-    condition = normalize_category(data["condition"])
+    fuel_type = normalize_fuel(data["fuelType"])
+    transmission = normalize_transmission(data["transmission"])
+    condition = normalize_condition(data["condition"])
     town = normalize_category(data.get("town", "Colombo"))
 
     # --------------------------------------------------------
@@ -482,22 +485,25 @@ def get_test_metrics(metadata: dict[str, Any]) -> dict[str, float]:
 # ============================================================
 
 _RELIABILITY_BUCKETS = [
-    (3, "rare_1_3", "Low", "Fewer than 4 similar vehicles in the training data. Treat this estimate as a rough starting point only."),
-    (10, "low_4_10", "Below Average", "Only a handful of similar vehicles in the training data."),
-    (30, "moderate_11_30", "Moderate", "A moderate number of similar vehicles in the training data."),
-    (100, "good_31_100", "Good", "A good number of similar vehicles in the training data."),
-    (float("inf"), "high_100plus", "High", "Many similar vehicles in the training data; this is one of the model's strong areas."),
+    (0, "none_0", "Low", "No genuinely comparable vehicles were present in the rows used to fit the model."),
+    (2, "rare_1_2", "Low", "Only one or two genuinely comparable vehicles were present in the fitted training data."),
+    (5, "low_3_5", "Below Average", "Only a few genuinely comparable vehicles were present in the fitted training data."),
+    (15, "moderate_6_15", "Moderate", "A moderate number of genuinely comparable vehicles were present in the fitted training data."),
+    (30, "good_16_30", "Good", "A good number of genuinely comparable vehicles were present in the fitted training data."),
+    (float("inf"), "high_31plus", "High", "Many genuinely comparable vehicles were present in the fitted training data."),
 ]
 
 
-def get_reliability_bucket(brand: str, model_name: str) -> tuple[str, str, str, int]:
-    counts = load_training_group_counts()
-    n = counts.get((brand.upper(), model_name.upper()), 0)
-
+def get_reliability_bucket(
+    brand: str, model_name: str, year: int, engine_capacity: float,
+    fuel_type: str, transmission: str, condition: str,
+) -> tuple[str, str, str, int]:
+    n = count_comparable_training_vehicles(
+        brand, model_name, year, engine_capacity, fuel_type, transmission, condition
+    )
     for upper_bound, bucket_key, label, description in _RELIABILITY_BUCKETS:
         if n <= upper_bound:
             return bucket_key, label, description, n
-
     return _RELIABILITY_BUCKETS[-1][1], _RELIABILITY_BUCKETS[-1][2], _RELIABILITY_BUCKETS[-1][3], n
 
 
@@ -505,6 +511,11 @@ def calculate_price_range(
     predicted_millions: float,
     brand: str,
     model_name: str,
+    year: int,
+    engine_capacity: float,
+    fuel_type: str,
+    transmission: str,
+    condition: str,
     metadata: dict[str, Any],
     reliability_calibration: dict[str, Any],
 ) -> dict[str, Any]:
@@ -515,7 +526,9 @@ def calculate_price_range(
     this one -- not the model-wide MAPE, and not a probability.
     """
 
-    bucket_key, label, description, n_similar = get_reliability_bucket(brand, model_name)
+    bucket_key, label, description, n_similar = get_reliability_bucket(
+        brand, model_name, year, engine_capacity, fuel_type, transmission, condition
+    )
 
     buckets = reliability_calibration.get("buckets", {})
     bucket_stats = buckets.get(bucket_key)
@@ -529,11 +542,14 @@ def calculate_price_range(
         uncertainty_pct = bucket_stats["p80_pct_error"] / 100.0
         interval_source = "observed_test_residuals_by_rarity_bucket"
     else:
-        # Fallback: overall test MAPE, if bucket calibration is
-        # unavailable for some reason.
-        test_metrics = get_test_metrics(metadata)
-        uncertainty_pct = test_metrics["mape"] / 100.0
-        interval_source = "overall_test_mape_fallback"
+        overall = reliability_calibration.get("overall", {})
+        if overall.get("p80_pct_error") is not None:
+            uncertainty_pct = float(overall["p80_pct_error"]) / 100.0
+            interval_source = "observed_test_residuals_overall_p80_fallback"
+        else:
+            test_metrics = get_test_metrics(metadata)
+            uncertainty_pct = test_metrics["mape"] / 100.0
+            interval_source = "overall_test_mape_fallback"
 
     lower = max(0.0, predicted_millions * (1.0 - uncertainty_pct))
     upper = predicted_millions * (1.0 + uncertainty_pct)
@@ -571,9 +587,14 @@ def predict(data: dict[str, Any]) -> dict[str, Any]:
 
     brand_norm = normalize_category(str(data["brand"]).upper())
     model_norm = normalize_category(str(data["model"]).upper())
+    fuel_norm = normalize_fuel(data["fuelType"])
+    transmission_norm = normalize_transmission(data["transmission"])
+    condition_norm = normalize_condition(data["condition"])
 
     price_range = calculate_price_range(
-        predicted_millions, brand_norm, model_norm, metadata, reliability_calibration
+        predicted_millions, brand_norm, model_norm, int(data["year"]),
+        float(data["engineCapacity"]), fuel_norm, transmission_norm, condition_norm,
+        metadata, reliability_calibration
     )
 
     predicted_lkr = predicted_millions * PRICE_MULTIPLIER

@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "../layout/footer";
+
 import {
   ArrowRight,
   BarChart3,
@@ -23,7 +25,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Footer } from "../layout/footer";
 
 /* ============================================================
    TYPES
@@ -40,56 +41,58 @@ type PredictionForm = {
   condition: string;
 };
 
-type PredictionResult = {
-  success: boolean;
-
-  prediction: {
-    price: number;
-    priceMillions: number;
-
-    minPrice: number;
-    maxPrice: number;
-
-    minPriceMillions: number;
-    maxPriceMillions: number;
-
-    reliability: string;
-    reliabilityNote: string;
-
-    similarVehiclesInTrainingData: number;
-
-    intervalBasis?: string;
-    intervalHalfWidthPercent: number;
-  };
-
-  vehicle: {
-    brand: string;
-    model: string;
-    year: number;
-    mileage: number;
-    fuelType: string;
-    transmission: string;
-    engineCapacity: number;
-    condition: string;
-  };
-
-  model: {
-    name: string;
-    type: string;
-    testMAPE: number;
-    testR2: number;
-  };
+type Prediction = {
+  price: number;
+  priceMillions: number;
+  minPrice: number;
+  maxPrice: number;
+  minPriceMillions: number;
+  maxPriceMillions: number;
+  reliability: string;
+  reliabilityNote: string;
+  similarVehiclesInTrainingData: number;
+  intervalBasis?: string;
+  intervalHalfWidthPercent: number;
 };
 
-type PredictionApiResponse = Partial<PredictionResult> & {
+type Vehicle = {
+  brand: string;
+  model: string;
+  year: number;
+  mileage: number;
+  fuelType: string;
+  transmission: string;
+  engineCapacity: number;
+  condition: string;
+};
+
+type ModelInfo = {
+  name: string;
+  type: string;
+  testMAPE: number;
+  testR2: number;
+};
+
+type PredictionResult = {
+  success: true;
+  prediction: Prediction;
+  vehicle: Vehicle;
+  model: ModelInfo;
+};
+
+type PredictionApiResponse = {
+  success?: boolean;
   error?: string;
+  prediction?: Prediction;
+  vehicle?: Vehicle;
+  model?: ModelInfo;
 };
 
 /* ============================================================
    DEFAULT FORM
 ============================================================ */
 
-const defaultForm: PredictionForm = {
+const DEFAULT_FORM: PredictionForm = {
   brand: "",
   model: "",
   year: "",
@@ -104,7 +107,7 @@ const defaultForm: PredictionForm = {
    OPTIONS
 ============================================================ */
 
-const brands = [
+const BRANDS = [
   "Toyota",
   "Honda",
   "Nissan",
@@ -117,17 +120,34 @@ const brands = [
   "Hyundai",
 ];
 
-const fuelTypes = ["Petrol", "Diesel", "Hybrid", "Electric"];
+const FUEL_TYPES = ["Petrol", "Diesel", "Hybrid", "Electric"];
 
-const transmissions = ["Automatic", "Manual", "CVT"];
+const TRANSMISSIONS = ["Automatic", "Manual", "CVT"];
 
-const conditions = ["Excellent", "Very Good", "Good", "Fair", "Needs Repair"];
+const CONDITIONS = [
+  "Excellent",
+  "Very Good",
+  "Good",
+  "Fair",
+  "Needs Repair",
+  "USED",
+];
+
+/*
+ * Keep this constant instead of calling Date.now()/new Date()
+ * during the initial render.
+ */
+const MAX_VEHICLE_YEAR = 2026;
 
 /* ============================================================
    FORMATTERS
 ============================================================ */
 
-function formatPrice(value: number) {
+function formatPrice(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "N/A";
+  }
+
   return new Intl.NumberFormat("en-LK", {
     style: "currency",
     currency: "LKR",
@@ -135,7 +155,11 @@ function formatPrice(value: number) {
   }).format(value);
 }
 
-function formatMillions(value: number) {
+function formatMillions(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "N/A";
+  }
+
   return `Rs. ${value.toFixed(2)}M`;
 }
 
@@ -144,34 +168,42 @@ function formatMillions(value: number) {
 ============================================================ */
 
 export function PredictionPage() {
-  const [form, setForm] = useState<PredictionForm>(defaultForm);
+  const [form, setForm] = useState<PredictionForm>(DEFAULT_FORM);
 
   const [result, setResult] = useState<PredictionResult | null>(null);
 
-  const [isPredicting, setIsPredicting] = useState(false);
+  const [isPredicting, setIsPredicting] = useState<boolean>(false);
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  /* ============================================================
+  /* ==========================================================
      FORM VALIDATION
-  ============================================================ */
+  ========================================================== */
 
   const isFormValid = useMemo(() => {
-    return Boolean(
-      form.brand &&
-      form.model.trim() &&
-      form.year &&
-      form.mileage &&
-      form.fuelType &&
-      form.transmission &&
-      form.engineCapacity &&
-      form.condition,
+    const year = Number(form.year);
+    const mileage = Number(form.mileage);
+    const engine = Number(form.engineCapacity);
+
+    return (
+      form.brand.trim().length > 0 &&
+      form.model.trim().length > 0 &&
+      Number.isInteger(year) &&
+      year >= 1980 &&
+      year <= MAX_VEHICLE_YEAR &&
+      Number.isFinite(mileage) &&
+      mileage >= 0 &&
+      Number.isFinite(engine) &&
+      engine > 0 &&
+      form.fuelType.length > 0 &&
+      form.transmission.length > 0 &&
+      form.condition.length > 0
     );
   }, [form]);
 
-  /* ============================================================
+  /* ==========================================================
      UPDATE FIELD
-  ============================================================ */
+  ========================================================== */
 
   function updateField(field: keyof PredictionForm, value: string) {
     setForm((current) => ({
@@ -182,9 +214,9 @@ export function PredictionPage() {
     setErrorMessage(null);
   }
 
-  /* ============================================================
+  /* ==========================================================
      PREDICTION
-  ============================================================ */
+  ========================================================== */
 
   async function handlePredict() {
     if (!isFormValid || isPredicting) {
@@ -196,7 +228,18 @@ export function PredictionPage() {
     setErrorMessage(null);
 
     try {
-      console.log("[browser] Sending prediction request:", form);
+      const payload = {
+        brand: form.brand.trim(),
+        model: form.model.trim(),
+        year: Number(form.year),
+        mileage: Number(form.mileage),
+        fuelType: form.fuelType,
+        transmission: form.transmission,
+        engineCapacity: Number(form.engineCapacity),
+        condition: form.condition,
+      };
+
+      console.log("[browser] Sending prediction request:", payload);
 
       const response = await fetch("/api/prediction", {
         method: "POST",
@@ -204,16 +247,7 @@ export function PredictionPage() {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify({
-          brand: form.brand,
-          model: form.model.trim(),
-          year: Number(form.year),
-          mileage: Number(form.mileage),
-          fuelType: form.fuelType,
-          transmission: form.transmission,
-          engineCapacity: Number(form.engineCapacity),
-          condition: form.condition,
-        }),
+        body: JSON.stringify(payload),
       });
 
       console.log("[browser] Prediction API status:", response.status);
@@ -227,8 +261,6 @@ export function PredictionPage() {
       try {
         data = JSON.parse(responseText) as PredictionApiResponse;
       } catch {
-        console.error("[browser] API returned non-JSON:", responseText);
-
         throw new Error(
           `Prediction API returned an invalid response (${response.status}).`,
         );
@@ -236,17 +268,24 @@ export function PredictionPage() {
 
       console.log("[browser] Parsed prediction data:", data);
 
-      /* ========================================================
+      /* ======================================================
          API ERROR
-      ======================================================== */
+      ====================================================== */
 
-      if (!response.ok || data.success !== true) {
+      if (!response.ok) {
+        throw new Error(
+          data.error ||
+            `Prediction request failed with status ${response.status}.`,
+        );
+      }
+
+      if (data.success !== true) {
         throw new Error(data.error || "Failed to generate vehicle prediction.");
       }
 
-      /* ========================================================
+      /* ======================================================
          RESPONSE STRUCTURE VALIDATION
-      ======================================================== */
+      ====================================================== */
 
       if (!data.prediction || !data.vehicle || !data.model) {
         console.error("[browser] Missing prediction structure:", data);
@@ -256,23 +295,43 @@ export function PredictionPage() {
         );
       }
 
-      /* ========================================================
+      /* ======================================================
          NUMERIC VALIDATION
-      ======================================================== */
+      ====================================================== */
+
+      const numericValues = [
+        data.prediction.price,
+        data.prediction.minPrice,
+        data.prediction.maxPrice,
+        data.prediction.priceMillions,
+        data.prediction.minPriceMillions,
+        data.prediction.maxPriceMillions,
+      ];
 
       if (
-        typeof data.prediction.price !== "number" ||
-        typeof data.prediction.minPrice !== "number" ||
-        typeof data.prediction.maxPrice !== "number"
+        numericValues.some(
+          (value) => typeof value !== "number" || !Number.isFinite(value),
+        )
       ) {
         console.error("[browser] Invalid prediction values:", data.prediction);
 
         throw new Error("Prediction API returned invalid price values.");
       }
 
-      console.log("[browser] Prediction successful:", data);
+      /* ======================================================
+         SUCCESS
+      ====================================================== */
 
-      setResult(data as PredictionResult);
+      const predictionResult: PredictionResult = {
+        success: true,
+        prediction: data.prediction,
+        vehicle: data.vehicle,
+        model: data.model,
+      };
+
+      console.log("[browser] Prediction successful:", predictionResult);
+
+      setResult(predictionResult);
     } catch (error) {
       console.error("[browser] Prediction error:", error);
 
@@ -287,22 +346,19 @@ export function PredictionPage() {
     }
   }
 
-  /* ============================================================
+  /* ==========================================================
      RESET
-  ============================================================ */
+  ========================================================== */
 
   function handleReset() {
-    setForm({
-      ...defaultForm,
-    });
-
+    setForm({ ...DEFAULT_FORM });
     setResult(null);
     setErrorMessage(null);
   }
 
-  /* ============================================================
+  /* ==========================================================
      UI
-  ============================================================ */
+  ========================================================== */
 
   return (
     <main className="min-h-screen bg-[#050505] text-white">
@@ -401,14 +457,14 @@ export function PredictionPage() {
             {/* FORM */}
 
             <div className="space-y-7 p-6">
-              {/* Brand + Model */}
+              {/* BRAND + MODEL */}
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <SelectField
                   label="Brand"
                   value={form.brand}
                   placeholder="Select brand"
-                  options={brands}
+                  options={BRANDS}
                   onChange={(value) => updateField("brand", value)}
                 />
 
@@ -429,7 +485,7 @@ export function PredictionPage() {
                 </div>
               </div>
 
-              {/* Year + Mileage */}
+              {/* YEAR + MILEAGE */}
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2">
@@ -441,7 +497,7 @@ export function PredictionPage() {
                     id="year"
                     type="number"
                     min="1980"
-                    max={new Date().getFullYear()}
+                    max={MAX_VEHICLE_YEAR}
                     placeholder="e.g. 2021"
                     value={form.year}
                     onChange={(event) =>
@@ -476,14 +532,14 @@ export function PredictionPage() {
                 </div>
               </div>
 
-              {/* Fuel + Transmission */}
+              {/* FUEL + TRANSMISSION */}
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <SelectField
                   label="Fuel type"
                   value={form.fuelType}
                   placeholder="Select fuel"
-                  options={fuelTypes}
+                  options={FUEL_TYPES}
                   onChange={(value) => updateField("fuelType", value)}
                 />
 
@@ -491,12 +547,12 @@ export function PredictionPage() {
                   label="Transmission"
                   value={form.transmission}
                   placeholder="Select transmission"
-                  options={transmissions}
+                  options={TRANSMISSIONS}
                   onChange={(value) => updateField("transmission", value)}
                 />
               </div>
 
-              {/* Engine + Condition */}
+              {/* ENGINE + CONDITION */}
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2">
@@ -527,14 +583,14 @@ export function PredictionPage() {
                   label="Vehicle condition"
                   value={form.condition}
                   placeholder="Select condition"
-                  options={conditions}
+                  options={CONDITIONS}
                   onChange={(value) => updateField("condition", value)}
                 />
               </div>
 
               <Separator className="bg-white/10" />
 
-              {/* Dataset Information */}
+              {/* DATA INFORMATION */}
 
               <div className="flex gap-3 rounded-lg border border-white/10 bg-white/[0.02] p-4">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
@@ -567,9 +623,10 @@ export function PredictionPage() {
 
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Button
+                  type="button"
                   size="lg"
                   className="h-11 flex-1 gap-2 bg-white text-black hover:bg-red-500 hover:text-white"
-                  disabled={!isFormValid || isPredicting}
+                  disabled={isFormValid === false || isPredicting === true}
                   onClick={handlePredict}
                 >
                   {isPredicting ? (
@@ -586,10 +643,11 @@ export function PredictionPage() {
                 </Button>
 
                 <Button
+                  type="button"
                   size="lg"
                   variant="outline"
                   onClick={handleReset}
-                  disabled={isPredicting}
+                  disabled={isPredicting === true}
                   className="h-11 gap-2 border-white/10 bg-transparent text-white hover:border-white/20 hover:bg-white hover:text-black"
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -604,7 +662,7 @@ export function PredictionPage() {
           ================================================== */}
 
           <div className="space-y-5">
-            {!result ? (
+            {result === null ? (
               <EmptyPredictionState />
             ) : (
               <PredictionResultCard result={result} />
@@ -748,25 +806,6 @@ type PredictionResultCardProps = {
 };
 
 function PredictionResultCard({ result }: PredictionResultCardProps) {
-  /* ==========================================================
-     SAFETY CHECK
-  ========================================================== */
-
-  if (!result || !result.prediction || !result.vehicle || !result.model) {
-    return (
-      <Card className="border-red-500/20 bg-red-500/10 p-6 text-white">
-        <p className="text-sm font-medium text-red-300">
-          Prediction data is incomplete.
-        </p>
-
-        <p className="mt-2 text-xs leading-5 text-red-200/70">
-          The prediction service returned an unexpected response. Please try
-          again.
-        </p>
-      </Card>
-    );
-  }
-
   const prediction = result.prediction;
   const model = result.model;
 
@@ -795,8 +834,6 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
         </div>
 
         <div className="p-6">
-          {/* MAIN PRICE */}
-
           <p className="text-4xl font-semibold tracking-tight sm:text-5xl">
             {formatPrice(prediction.price)}
           </p>
@@ -813,7 +850,7 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
             <div className="relative h-2 rounded-full bg-white/10">
               <div className="absolute left-[8%] right-[8%] h-2 rounded-full bg-red-500/20" />
 
-              <div className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-[#0b0b0b] bg-red-500 shadow-lg shadow-red-500/30" />
+              <div className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-[#eb0000]/90 bg-white/70 shadow-lg shadow-red-500/30" />
             </div>
 
             <div className="mt-3 text-center text-xs text-white/30">
@@ -890,6 +927,11 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
             label="Test R²"
             value={Number(model.testR2).toFixed(3)}
           />
+
+          <BreakdownRow
+            label="Prediction interval"
+            value={`${prediction.intervalHalfWidthPercent.toFixed(2)}%`}
+          />
         </div>
       </Card>
     </>
@@ -939,7 +981,7 @@ function BreakdownRow({ label, value, positive, strong }: BreakdownRowProps) {
 
 type ProcessCardProps = {
   number: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   title: string;
   description: string;
 };

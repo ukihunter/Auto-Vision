@@ -26,7 +26,7 @@ warnings.filterwarnings("ignore")
 # ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_PATH = BASE_DIR / "data" / "vehicles.csv"
+DATA_PATH = BASE_DIR / "data" / "vehicles_cleaned.csv"
 MODEL_DIR = BASE_DIR / "models"
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -280,16 +280,13 @@ def split_dataset(df: pd.DataFrame):
 # ============================================================
 
 MODEL_FEATURES = [
-    "Brand", "Model", "YOM", "Engine (cc)", "Gear", "Fuel Type", "Millage(KM)", "Town",
-    "Leasing", "Condition", "AIR CONDITION", "POWER STEERING", "POWER MIRROR", "POWER WINDOW",
-    "VehicleAge", "MileagePerYear", "ListingYear", "ListingMonth", "ListingQuarter",
-    "EngineSizeCategory", "MileageCategory", "BrandModel", "VehicleVariant",
+    "Brand", "Model", "YOM", "Engine (cc)", "Gear", "Fuel Type", "Condition",
+    "VehicleAge", "EngineSizeCategory", "BrandModel", "VehicleVariant",
 ]
 
 CATEGORICAL_MODEL_FEATURES = [
-    "Brand", "Model", "Gear", "Fuel Type", "Town", "Leasing", "Condition",
-    "AIR CONDITION", "POWER STEERING", "POWER MIRROR", "POWER WINDOW",
-    "EngineSizeCategory", "MileageCategory", "BrandModel", "VehicleVariant",
+    "Brand", "Model", "Gear", "Fuel Type", "Condition",
+    "EngineSizeCategory", "BrandModel", "VehicleVariant",
 ]
 
 
@@ -395,6 +392,77 @@ def run_final_config_cv(df_trainval: pd.DataFrame, n_splits: int = N_CV_FOLDS) -
 
 
 # ============================================================
+# SIMILARITY REFERENCE + RELIABILITY CALIBRATION
+# ============================================================
+
+SIMILARITY_COLUMNS = ["Brand", "Model", "YOM", "Engine (cc)", "Gear", "Fuel Type", "Condition"]
+
+
+def comparable_vehicle_count(reference: pd.DataFrame, row: pd.Series) -> int:
+    """Count genuinely comparable training rows for reliability calibration."""
+    same = reference[
+        (reference["Brand"].astype(str).str.upper() == str(row["Brand"]).upper())
+        & (reference["Model"].astype(str).str.upper() == str(row["Model"]).upper())
+        & (reference["Gear"].astype(str).str.lower() == str(row["Gear"]).lower())
+        & (reference["Fuel Type"].astype(str).str.lower() == str(row["Fuel Type"]).lower())
+        & (reference["Condition"].astype(str).str.upper() == str(row["Condition"]).upper())
+    ].copy()
+    if same.empty:
+        return 0
+    year = float(row["YOM"])
+    engine = float(row["Engine (cc)"])
+    engine_tol = max(150.0, engine * 0.10)
+    mask = (
+        (pd.to_numeric(same["YOM"], errors="coerce").sub(year).abs() <= 2)
+        & (pd.to_numeric(same["Engine (cc)"], errors="coerce").sub(engine).abs() <= engine_tol)
+    )
+    return int(mask.sum())
+
+
+def reliability_bucket_key(n: int) -> str:
+    if n <= 0:
+        return "none_0"
+    if n <= 2:
+        return "rare_1_2"
+    if n <= 5:
+        return "low_3_5"
+    if n <= 15:
+        return "moderate_6_15"
+    if n <= 30:
+        return "good_16_30"
+    return "high_31plus"
+
+
+def build_reliability_calibration(training_reference: pd.DataFrame, test_results: pd.DataFrame) -> dict:
+    work = test_results.copy()
+    counts = []
+    for _, row in work.iterrows():
+        counts.append(comparable_vehicle_count(training_reference, row))
+    work["ComparableTrainingCount"] = counts
+    work["ReliabilityBucket"] = work["ComparableTrainingCount"].map(reliability_bucket_key)
+
+    buckets = {}
+    for key, grp in work.groupby("ReliabilityBucket"):
+        errs = pd.to_numeric(grp["PercentageError"], errors="coerce").dropna().to_numpy()
+        if len(errs) == 0:
+            continue
+        buckets[key] = {
+            "n_test_predictions": int(len(errs)),
+            "median_pct_error": float(np.quantile(errs, 0.50)),
+            "p80_pct_error": float(np.quantile(errs, 0.80)),
+            "p90_pct_error": float(np.quantile(errs, 0.90)),
+        }
+    all_errs = pd.to_numeric(work["PercentageError"], errors="coerce").dropna().to_numpy()
+    overall = {
+        "n_test_predictions": int(len(all_errs)),
+        "median_pct_error": float(np.quantile(all_errs, 0.50)) if len(all_errs) else None,
+        "p80_pct_error": float(np.quantile(all_errs, 0.80)) if len(all_errs) else None,
+        "p90_pct_error": float(np.quantile(all_errs, 0.90)) if len(all_errs) else None,
+    }
+    return {"basis": "actual_train_plus_validation_comparable_vehicle_counts", "buckets": buckets, "overall": overall}
+
+
+# ============================================================
 # FINAL MODEL
 # ============================================================
 
@@ -424,11 +492,11 @@ def train_final_model(X, y):
 def main():
     print("=" * 70)
     print("AUTO-VISION")
-    print("HIGH-ACCURACY VEHICLE PRICE MODEL (v2)")
+    print("HIGH-RELIABILITY VEHICLE PRICE MODEL (v3)")
     print("=" * 70)
 
     if not DATA_PATH.exists():
-        raise FileNotFoundError(f"\nDataset not found:\n{DATA_PATH}\n\nPut your CSV at:\nml/data/vehicles.csv")
+        raise FileNotFoundError(f"\nDataset not found:\n{DATA_PATH}\n\nPut your CSV at:\nml/data/vehicles_cleaned.csv")
 
     dataset_hash = hashlib.sha256(DATA_PATH.read_bytes()).hexdigest()
     print(f"\nDataset SHA-256: {dataset_hash}")
@@ -438,7 +506,7 @@ def main():
     print(f"Raw records: {len(df):,}")
 
     df = clean_dataset(df)
-    df = remove_price_outliers(df)
+    print("\nPrice outliers are retained; no global percentile trimming is applied.")
 
     print("\nBuilding features & splitting...")
     train_df, val_df, test_df = split_dataset(df)
@@ -464,6 +532,11 @@ def main():
     # --------------------------------------------------------
     print("\nTraining final model on train+validation...")
     combined_df = pd.concat([train_df, val_df], ignore_index=True)
+
+    similarity_reference_path = MODEL_DIR / "training_similarity_reference.csv"
+    combined_df[SIMILARITY_COLUMNS].to_csv(similarity_reference_path, index=False)
+    print(f"Similarity reference saved:\n{similarity_reference_path}")
+
     X_combined = get_model_features(combined_df)
     y_combined = combined_df[TARGET].astype(float)
 
@@ -536,6 +609,12 @@ def main():
         np.nan,
     )
 
+    reliability_calibration = build_reliability_calibration(combined_df[SIMILARITY_COLUMNS], test_results)
+    reliability_path = MODEL_DIR / "reliability_calibration.json"
+    with reliability_path.open("w", encoding="utf-8") as f:
+        json.dump(reliability_calibration, f, indent=2)
+    print(f"Reliability calibration saved:\n{reliability_path}")
+
     predictions_path = MODEL_DIR / "test_predictions.csv"
     test_results.to_csv(predictions_path, index=False)
     print(f"\nTest predictions saved:\n{predictions_path}")
@@ -591,13 +670,12 @@ def main():
             "numpy": np.__version__,
             "platform": platform.platform(),
         },
-        "approach": "B (extended features: Leasing, AIR CONDITION, POWER STEERING, POWER MIRROR, POWER WINDOW)",
+        "approach": "Production-aligned core features; deterministic mileage and unavailable optional fields excluded",
         "notes": (
-            "Selected via grouped 5-fold GroupKFold CV on train+val only (test set "
-            "untouched during selection). Compared Approach A vs B and raw vs log1p "
-            "target (4 combos), then a 9-point hyperparameter/loss sweep on the "
-            "winning Approach B + log1p combo. Winning config: MAE loss, depth=8, "
-            "lr=0.03, l2_leaf_reg=5. See experiment_approach.py and hp_search.py."
+            "V3 uses leakage-safe grouped validation and production-aligned features. The source mileage "
+            "is exactly derived from model year, so mileage-derived features are excluded until genuine "
+            "odometer data is available. Optional fields not reliably supplied at inference are also excluded. "
+            "Statistical price outliers are retained rather than globally percentile-trimmed."
         ),
     }
 
