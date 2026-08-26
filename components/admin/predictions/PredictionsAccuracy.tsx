@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 import {
@@ -26,253 +26,386 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 
-type PredictionStatus = "Accurate" | "Close" | "Needs Review";
+/* ============================================================
+   TYPES
+============================================================ */
 
 type Prediction = {
   id: string;
-  vehicleId: string;
+  userId: string;
+
   brand: string;
   model: string;
   year: number;
+  mileage: number;
+  fuelType: string;
+  transmission: string;
+  engineCapacity: number;
+  condition: string;
 
-  predictedPrice: number;
-  actualPrice: number;
+  price: number;
+  priceMillions: number;
 
-  confidence: number;
-  accuracy: number;
-  errorPercentage: number;
+  minPrice: number;
+  maxPrice: number;
 
-  status: PredictionStatus;
-  predictedAt: string;
+  minPriceMillions: number;
+  maxPriceMillions: number;
+
+  reliability: string;
+  reliabilityNote: string;
+
+  similarVehiclesInTrainingData: number;
+
+  intervalBasis: string | null;
+  intervalHalfWidthPercent: number;
+
+  modelName: string;
+  modelType: string;
+
+  testMAPE: number;
+  testR2: number;
+
+  createdAt: string;
 };
 
-const initialPredictions: Prediction[] = [
-  {
-    id: "PR-001",
-    vehicleId: "AV-001",
-    brand: "Porsche",
-    model: "911 Carrera",
-    year: 2023,
-    predictedPrice: 42500000,
-    actualPrice: 43100000,
-    confidence: 96,
-    accuracy: 98.61,
-    errorPercentage: 1.39,
-    status: "Accurate",
-    predictedAt: "Aug 18, 2026",
-  },
-  {
-    id: "PR-002",
-    vehicleId: "AV-002",
-    brand: "BMW",
-    model: "M4 Competition",
-    year: 2022,
-    predictedPrice: 36500000,
-    actualPrice: 35800000,
-    confidence: 93,
-    accuracy: 98.04,
-    errorPercentage: 1.96,
-    status: "Accurate",
-    predictedAt: "Aug 17, 2026",
-  },
-  {
-    id: "PR-003",
-    vehicleId: "AV-003",
-    brand: "Mercedes-Benz",
-    model: "C-Class AMG",
-    year: 2023,
-    predictedPrice: 31800000,
-    actualPrice: 32600000,
-    confidence: 91,
-    accuracy: 97.55,
-    errorPercentage: 2.45,
-    status: "Accurate",
-    predictedAt: "Aug 16, 2026",
-  },
-  {
-    id: "PR-004",
-    vehicleId: "AV-004",
-    brand: "Toyota",
-    model: "GR Supra",
-    year: 2022,
-    predictedPrice: 28900000,
-    actualPrice: 26900000,
-    confidence: 88,
-    accuracy: 92.57,
-    errorPercentage: 7.43,
-    status: "Close",
-    predictedAt: "Aug 15, 2026",
-  },
-  {
-    id: "PR-005",
-    vehicleId: "AV-005",
-    brand: "Audi",
-    model: "RS5",
-    year: 2021,
-    predictedPrice: 26400000,
-    actualPrice: 24900000,
-    confidence: 86,
-    accuracy: 93.98,
-    errorPercentage: 6.02,
-    status: "Close",
-    predictedAt: "Aug 14, 2026",
-  },
-  {
-    id: "PR-006",
-    vehicleId: "AV-006",
-    brand: "Tesla",
-    model: "Model 3",
-    year: 2023,
-    predictedPrice: 22400000,
-    actualPrice: 20100000,
-    confidence: 79,
-    accuracy: 88.56,
-    errorPercentage: 11.44,
-    status: "Needs Review",
-    predictedAt: "Aug 12, 2026",
-  },
-];
+type SortType = "latest" | "price-high" | "price-low" | "r2-high" | "mape-low";
 
-const periods = ["Last 7 days", "Last 30 days", "Last 90 days", "All time"];
+type ReliabilityFilter = "All" | "High" | "Medium" | "Low";
 
-const statuses = ["All", "Accurate", "Close", "Needs Review"];
+/* ============================================================
+   CONSTANTS
+============================================================ */
 
-const formatPrice = (price: number) => `Rs. ${(price / 1_000_000).toFixed(1)}M`;
+const reliabilityOptions = ["All", "High", "Medium", "Low"];
 
-const getAccuracyClass = (accuracy: number) => {
-  if (accuracy >= 95) {
-    return "text-emerald-400";
+const formatPrice = (price: number) => {
+  if (!Number.isFinite(price)) return "Rs. 0";
+
+  if (price >= 1_000_000) {
+    return `Rs. ${(price / 1_000_000).toFixed(1)}M`;
   }
 
-  if (accuracy >= 90) {
-    return "text-yellow-400";
+  if (price >= 1_000) {
+    return `Rs. ${(price / 1_000).toFixed(0)}K`;
   }
 
-  return "text-red-400";
+  return `Rs. ${price.toFixed(0)}`;
 };
+
+const formatFullPrice = (price: number) => {
+  if (!Number.isFinite(price)) return "Rs. 0";
+
+  return `Rs. ${new Intl.NumberFormat("en-LK").format(Math.round(price))}`;
+};
+
+const formatDate = (date: string) => {
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return "Unknown";
+  }
+
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+const formatNumber = (value: number) => {
+  return new Intl.NumberFormat("en-US").format(value);
+};
+
+const normalizeReliability = (value: string) => {
+  const normalized = value.toLowerCase();
+
+  if (normalized.includes("high")) return "High";
+  if (normalized.includes("medium")) return "Medium";
+  if (normalized.includes("low")) return "Low";
+
+  return value;
+};
+
+const getReliabilityClass = (reliability: string) => {
+  const value = normalizeReliability(reliability);
+
+  if (value === "High") {
+    return "border-emerald-500/20 bg-emerald-500/10 text-emerald-400";
+  }
+
+  if (value === "Medium") {
+    return "border-yellow-500/20 bg-yellow-500/10 text-yellow-400";
+  }
+
+  return "border-red-500/20 bg-red-500/10 text-red-400";
+};
+
+const getR2Percentage = (r2: number) => {
+  if (!Number.isFinite(r2)) return 0;
+
+  /*
+   * R² normally ranges from 0 to 1.
+   * If your Python model already returns a percentage,
+   * values > 1 are handled as percentages.
+   */
+  if (r2 <= 1) {
+    return Math.max(0, Math.min(100, r2 * 100));
+  }
+
+  return Math.max(0, Math.min(100, r2));
+};
+
+const getMAPEPercentage = (mape: number) => {
+  if (!Number.isFinite(mape)) return 0;
+
+  return mape;
+};
+
+/* ============================================================
+   MAIN PAGE
+============================================================ */
 
 export default function PredictionAccuracyPage() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const [predictions] = useState(initialPredictions);
+  const [predictions, setPredictions] = useState<Prediction[]>([]);
 
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("All");
-  const [period, setPeriod] = useState("Last 30 days");
 
-  const [sort, setSort] = useState<
-    "latest" | "accuracy-high" | "accuracy-low" | "error-high"
-  >("latest");
+  const [reliability, setReliability] = useState<ReliabilityFilter>("All");
 
-  const overallAccuracy = useMemo(() => {
+  const [sort, setSort] = useState<SortType>("latest");
+
+  const [loading, setLoading] = useState(true);
+
+  const [error, setError] = useState<string | null>(null);
+
+  /* ==========================================================
+     FETCH DATABASE PREDICTIONS
+  ========================================================== */
+
+  const fetchPredictions = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const response = await fetch("/api/admin/predictions", {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (!data.success) {
+        throw new Error(data.error || "Failed to load predictions.");
+      }
+
+      setPredictions(data.predictions ?? []);
+    } catch (err) {
+      console.error("[PredictionsAccuracy] Fetch error:", err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load prediction records.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchPredictions();
+  }, [fetchPredictions]);
+
+  /* ==========================================================
+     MODEL STATISTICS
+  ========================================================== */
+
+  const averageR2 = useMemo(() => {
     if (!predictions.length) return 0;
 
     return (
       predictions.reduce(
-        (total, prediction) => total + prediction.accuracy,
+        (total, prediction) => total + getR2Percentage(prediction.testR2),
         0,
       ) / predictions.length
     );
   }, [predictions]);
 
-  const averageError = useMemo(() => {
+  const averageMAPE = useMemo(() => {
     if (!predictions.length) return 0;
 
     return (
       predictions.reduce(
-        (total, prediction) => total + prediction.errorPercentage,
+        (total, prediction) => total + getMAPEPercentage(prediction.testMAPE),
         0,
       ) / predictions.length
     );
   }, [predictions]);
 
-  const averageConfidence = useMemo(() => {
+  const averageInterval = useMemo(() => {
     if (!predictions.length) return 0;
 
     return (
       predictions.reduce(
-        (total, prediction) => total + prediction.confidence,
+        (total, prediction) => total + prediction.intervalHalfWidthPercent,
         0,
       ) / predictions.length
     );
   }, [predictions]);
 
-  const accurateCount = predictions.filter(
-    (prediction) => prediction.status === "Accurate",
-  ).length;
+  const highReliabilityCount = useMemo(() => {
+    return predictions.filter(
+      (prediction) => normalizeReliability(prediction.reliability) === "High",
+    ).length;
+  }, [predictions]);
+
+  /* ==========================================================
+     RELIABILITY DISTRIBUTION
+  ========================================================== */
+
+  const reliabilityDistribution = useMemo(() => {
+    const high = predictions.filter(
+      (prediction) => normalizeReliability(prediction.reliability) === "High",
+    ).length;
+
+    const medium = predictions.filter(
+      (prediction) => normalizeReliability(prediction.reliability) === "Medium",
+    ).length;
+
+    const low = predictions.filter(
+      (prediction) => normalizeReliability(prediction.reliability) === "Low",
+    ).length;
+
+    return {
+      high,
+      medium,
+      low,
+      total: predictions.length,
+    };
+  }, [predictions]);
+
+  /* ==========================================================
+     FILTER + SORT
+  ========================================================== */
 
   const filteredPredictions = useMemo(() => {
     let result = predictions.filter((prediction) => {
       const searchable = `
         ${prediction.brand}
         ${prediction.model}
-        ${prediction.vehicleId}
         ${prediction.id}
+        ${prediction.modelName}
+        ${prediction.modelType}
+        ${prediction.fuelType}
+        ${prediction.transmission}
+        ${prediction.condition}
       `.toLowerCase();
 
       const searchMatch = searchable.includes(search.toLowerCase());
 
-      const statusMatch = status === "All" || prediction.status === status;
+      const reliabilityMatch =
+        reliability === "All" ||
+        normalizeReliability(prediction.reliability) === reliability;
 
-      return searchMatch && statusMatch;
+      return searchMatch && reliabilityMatch;
     });
 
-    if (sort === "accuracy-high") {
-      result = [...result].sort((a, b) => b.accuracy - a.accuracy);
-    }
+    switch (sort) {
+      case "price-high":
+        result = [...result].sort((a, b) => b.price - a.price);
+        break;
 
-    if (sort === "accuracy-low") {
-      result = [...result].sort((a, b) => a.accuracy - b.accuracy);
-    }
+      case "price-low":
+        result = [...result].sort((a, b) => a.price - b.price);
+        break;
 
-    if (sort === "error-high") {
-      result = [...result].sort(
-        (a, b) => b.errorPercentage - a.errorPercentage,
-      );
-    }
+      case "r2-high":
+        result = [...result].sort(
+          (a, b) => getR2Percentage(b.testR2) - getR2Percentage(a.testR2),
+        );
+        break;
 
-    if (sort === "latest") {
-      result = [...result].sort(
-        (a, b) =>
-          new Date(b.predictedAt).getTime() - new Date(a.predictedAt).getTime(),
-      );
+      case "mape-low":
+        result = [...result].sort((a, b) => a.testMAPE - b.testMAPE);
+        break;
+
+      case "latest":
+      default:
+        result = [...result].sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        );
+        break;
     }
 
     return result;
-  }, [predictions, search, status, sort]);
+  }, [predictions, search, reliability, sort]);
+
+  /* ==========================================================
+     CLEAR FILTERS
+  ========================================================== */
 
   const clearFilters = () => {
     setSearch("");
-    setStatus("All");
-    setPeriod("Last 30 days");
+    setReliability("All");
     setSort("latest");
   };
+
+  const filtersApplied = search.length > 0 || reliability !== "All";
+
+  /* ==========================================================
+     RENDER
+  ========================================================== */
 
   return (
     <main className="min-h-screen bg-[#050505] text-white">
       <div className="flex min-h-screen">
+        {/* ====================================================
+            SIDEBAR
+        ==================================================== */}
+
         <AdminSidebar
           mobileOpen={mobileOpen}
           onClose={() => setMobileOpen(false)}
         />
 
         <div className="min-w-0 flex-1 lg:pl-[260px]">
-          {/* Background glow */}
+          {/* ==================================================
+              BACKGROUND GLOW
+          ================================================== */}
+
           <div className="pointer-events-none fixed inset-0 overflow-hidden">
             <div className="absolute left-1/2 top-[-300px] h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-red-900/20 blur-[160px]" />
+
+            <div className="absolute bottom-[-300px] right-[-200px] h-[500px] w-[500px] rounded-full bg-red-950/10 blur-[140px]" />
           </div>
 
-          {/* Header */}
+          {/* ==================================================
+              HEADER
+          ================================================== */}
+
           <header className="relative z-20 border-b border-white/[0.07]">
             <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between px-5 sm:px-6 lg:px-10">
               <div className="flex items-center gap-4 sm:gap-5">
+                {/* Mobile menu */}
+
                 <button
                   type="button"
                   onClick={() => setMobileOpen(true)}
                   className="flex h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-white/[0.03] lg:hidden"
+                  aria-label="Open navigation"
                 >
                   <Menu className="h-4 w-4" />
                 </button>
+
+                {/* Desktop back */}
 
                 <Link
                   href="/admin"
@@ -292,11 +425,26 @@ export default function PredictionAccuracyPage() {
                 </div>
               </div>
 
-              <div className="hidden items-center gap-3 sm:flex"></div>
+              {/* Right side */}
+
+              <div className="flex items-center gap-3">
+                {!loading && (
+                  <div className="hidden items-center gap-2 sm:flex">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+
+                    <span className="text-[9px] uppercase tracking-[0.2em] text-white/30">
+                      Live Database
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 
-          {/* Page header */}
+          {/* ==================================================
+              PAGE HEADER
+          ================================================== */}
+
           <section className="relative mx-auto max-w-[1600px] px-5 pb-8 pt-10 sm:px-6 sm:pt-14 lg:px-10">
             <div className="flex flex-col gap-8 xl:flex-row xl:items-end xl:justify-between">
               <div>
@@ -314,122 +462,177 @@ export default function PredictionAccuracyPage() {
                 </h1>
 
                 <p className="mt-5 max-w-2xl text-sm leading-7 text-white/45">
-                  Monitor how accurately Auto-Vision predicts vehicle valuations
-                  and identify predictions that require review.
+                  Monitor Auto-Vision prediction performance, model reliability,
+                  price ranges, and historical prediction activity.
                 </p>
               </div>
 
-              {/* Period */}
-              <SelectFilter
-                value={period}
-                options={periods}
-                onChange={setPeriod}
-              />
+              {/* Database status */}
+
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg border border-white/10 bg-white/[0.025] px-4 py-3">
+                  <p className="text-[9px] uppercase tracking-[0.2em] text-white/25">
+                    Records
+                  </p>
+
+                  <p className="mt-1 text-lg font-semibold">
+                    {predictions.length}
+                  </p>
+                </div>
+
+                <Button
+                  variant="outline"
+                  onClick={fetchPredictions}
+                  disabled={loading}
+                  className="h-[58px] border-white/10 bg-white/[0.025] text-white hover:bg-white/10"
+                >
+                  {loading ? "Loading..." : "Refresh"}
+                </Button>
+              </div>
             </div>
           </section>
 
-          {/* Statistics */}
+          {/* ==================================================
+              ERROR
+          ================================================== */}
+
+          {error && (
+            <section className="relative mx-auto max-w-[1600px] px-5 sm:px-6 lg:px-10">
+              <div className="rounded-xl border border-red-500/20 bg-red-500/[0.06] p-5">
+                <div className="flex items-start gap-3">
+                  <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
+
+                  <div>
+                    <p className="text-sm font-medium text-red-300">
+                      Unable to load prediction data
+                    </p>
+
+                    <p className="mt-1 text-xs text-red-300/50">{error}</p>
+                  </div>
+
+                  <Button
+                    onClick={fetchPredictions}
+                    variant="outline"
+                    className="ml-auto border-red-500/20 bg-transparent text-red-300 hover:bg-red-500/10"
+                  >
+                    Retry
+                  </Button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* ==================================================
+              STATISTICS
+          ================================================== */}
+
           <section className="relative mx-auto max-w-[1600px] px-5 sm:px-6 lg:px-10">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 ">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard
-                label="Overall Accuracy"
-                value={`${overallAccuracy.toFixed(1)}%`}
-                description="Prediction correctness"
+                label="Model R²"
+                value={loading ? "—" : `${averageR2.toFixed(1)}%`}
+                description="Model explanatory power"
                 icon={Gauge}
-                trend="+2.8%"
-                positive
               />
 
               <MetricCard
-                label="Predictions Evaluated"
-                value={predictions.length.toString()}
-                description="Historical predictions"
+                label="Predictions"
+                value={loading ? "—" : formatNumber(predictions.length)}
+                description="Historical database records"
                 icon={BarChart3}
               />
 
               <MetricCard
-                label="Average Error"
-                value={`${averageError.toFixed(1)}%`}
-                description="Mean prediction deviation"
+                label="Model MAPE"
+                value={loading ? "—" : `${averageMAPE.toFixed(2)}%`}
+                description="Mean absolute percentage error"
                 icon={TrendingDown}
-                trend="-1.4%"
-                positive
+                lowerIsBetter
               />
 
               <MetricCard
-                label="Model Confidence"
-                value={`${averageConfidence.toFixed(1)}%`}
-                description="Average AI confidence"
+                label="High Reliability"
+                value={loading ? "—" : formatNumber(highReliabilityCount)}
+                description="Reliable prediction records"
                 icon={CheckCircle2}
-                trend="+1.9%"
-                positive
               />
             </div>
           </section>
 
-          {/* Accuracy overview */}
+          {/* ==================================================
+              GRAPH + DISTRIBUTION
+          ================================================== */}
+
           <section className="relative mx-auto mt-5 max-w-[1600px] px-5 sm:px-6 lg:px-10">
             <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
-              {/* Main chart */}
+              {/* ==============================================
+                  GRAPH
+              ============================================== */}
+
               <Card className="overflow-hidden border-white/10 bg-white/[0.025]">
                 <div className="border-b border-white/10 p-5 sm:p-6">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-lg   font-bold text-white ">
-                        Accuracy Overview
+                      <p className="text-lg font-bold text-white">
+                        Model Performance
                       </p>
 
                       <p className="mt-1 text-xs text-white/30">
-                        Prediction performance over recent evaluations
+                        R² performance from real prediction records
                       </p>
                     </div>
 
                     <div className="flex items-center gap-4 text-[9px] uppercase tracking-[0.15em] text-white/30">
                       <span className="flex items-center gap-2">
                         <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                        Accuracy
+                        R² Score
                       </span>
 
                       <span className="flex items-center gap-2">
                         <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
-                        Target
+                        80% Target
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <AccuracyChart />
+                <AccuracyChart predictions={predictions} />
               </Card>
 
-              {/* Distribution */}
+              {/* ==============================================
+                  DISTRIBUTION
+              ============================================== */}
+
               <Card className="border-white/10 bg-white/[0.025]">
                 <div className="border-b border-white/10 p-5">
-                  <p className="text-sm font-medium">Accuracy Distribution</p>
+                  <p className="text-sm font-medium">
+                    Reliability Distribution
+                  </p>
 
                   <p className="mt-1 text-xs text-white/30">
-                    Prediction quality breakdown
+                    Real prediction reliability breakdown
                   </p>
                 </div>
 
                 <div className="space-y-6 p-5">
                   <DistributionRow
-                    label="95–100%"
-                    count={3}
-                    total={predictions.length}
+                    label="High Reliability"
+                    count={reliabilityDistribution.high}
+                    total={reliabilityDistribution.total}
                     className="bg-emerald-400"
                   />
 
                   <DistributionRow
-                    label="90–94%"
-                    count={2}
-                    total={predictions.length}
+                    label="Medium Reliability"
+                    count={reliabilityDistribution.medium}
+                    total={reliabilityDistribution.total}
                     className="bg-yellow-400"
                   />
 
                   <DistributionRow
-                    label="Below 90%"
-                    count={1}
-                    total={predictions.length}
+                    label="Low Reliability"
+                    count={reliabilityDistribution.low}
+                    total={reliabilityDistribution.total}
                     className="bg-red-400"
                   />
 
@@ -438,16 +641,16 @@ export default function PredictionAccuracyPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-[9px] uppercase tracking-[0.2em] text-white/25">
-                        Accurate predictions
+                        Average interval
                       </p>
 
-                      <p className="mt-1 text-2xl font-semibold text-2xl text-white">
-                        {accurateCount}
+                      <p className="mt-1 text-2xl font-semibold text-white">
+                        {loading ? "—" : `±${averageInterval.toFixed(1)}%`}
                       </p>
                     </div>
 
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-emerald-500/20 bg-emerald-500/10">
-                      <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.03]">
+                      <Gauge className="h-5 w-5 text-white/50" />
                     </div>
                   </div>
                 </div>
@@ -455,43 +658,62 @@ export default function PredictionAccuracyPage() {
             </div>
           </section>
 
-          {/* Prediction table */}
+          {/* ==================================================
+              PREDICTION TABLE
+          ================================================== */}
+
           <section className="relative mx-auto max-w-[1600px] px-5 pb-24 pt-5 sm:px-6 lg:px-10">
             <Card className="overflow-hidden border-white/10 bg-white/[0.025]">
-              {/* Toolbar */}
+              {/* ==============================================
+                  TOOLBAR
+              ============================================== */}
+
               <div className="border-b border-white/10 p-4">
                 <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
                   {/* Search */}
+
                   <div className="relative flex-1">
                     <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/25" />
 
                     <Input
                       value={search}
                       onChange={(event) => setSearch(event.target.value)}
-                      placeholder="Search vehicle or prediction ID..."
+                      placeholder="Search vehicle, model or prediction ID..."
                       className="h-11 border-white/10 bg-black/40 pl-11 text-white placeholder:text-white/25 focus-visible:border-red-500 focus-visible:ring-red-500/20"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 sm:flex">
                     <SelectFilter
-                      value={status}
-                      options={statuses}
-                      onChange={setStatus}
+                      value={reliability}
+                      options={reliabilityOptions}
+                      onChange={(value) =>
+                        setReliability(value as ReliabilityFilter)
+                      }
                     />
 
                     <Button
                       variant="outline"
                       onClick={() =>
-                        setSort((current) =>
-                          current === "latest"
-                            ? "accuracy-high"
-                            : current === "accuracy-high"
-                              ? "accuracy-low"
-                              : current === "accuracy-low"
-                                ? "error-high"
-                                : "latest",
-                        )
+                        setSort((current) => {
+                          if (current === "latest") {
+                            return "price-high";
+                          }
+
+                          if (current === "price-high") {
+                            return "price-low";
+                          }
+
+                          if (current === "price-low") {
+                            return "r2-high";
+                          }
+
+                          if (current === "r2-high") {
+                            return "mape-low";
+                          }
+
+                          return "latest";
+                        })
                       }
                       className="h-11 border-white/10 bg-black/40 text-white hover:bg-white/10"
                     >
@@ -500,17 +722,19 @@ export default function PredictionAccuracyPage() {
                       <span className="hidden sm:inline">
                         {sort === "latest"
                           ? "Latest"
-                          : sort === "accuracy-high"
-                            ? "Best Accuracy"
-                            : sort === "accuracy-low"
-                              ? "Lowest Accuracy"
-                              : "Highest Error"}
+                          : sort === "price-high"
+                            ? "Highest Price"
+                            : sort === "price-low"
+                              ? "Lowest Price"
+                              : sort === "r2-high"
+                                ? "Best R²"
+                                : "Lowest MAPE"}
                       </span>
                     </Button>
                   </div>
                 </div>
 
-                {(search || status !== "All") && (
+                {filtersApplied && (
                   <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
                     <div className="text-xs text-white/35">Filters applied</div>
 
@@ -526,45 +750,71 @@ export default function PredictionAccuracyPage() {
                 )}
               </div>
 
-              {/* Desktop table */}
-              <div className="hidden overflow-x-auto lg:block">
-                <table className="w-full min-w-[1050px]">
-                  <thead>
-                    <tr className="border-b border-white/10 bg-white/[0.015]">
-                      <TableHeader>Vehicle</TableHeader>
-                      <TableHeader>Predicted</TableHeader>
-                      <TableHeader>Actual</TableHeader>
-                      <TableHeader>Variance</TableHeader>
-                      <TableHeader>Confidence</TableHeader>
-                      <TableHeader>Accuracy</TableHeader>
-                      <TableHeader>Status</TableHeader>
-                      <TableHeader>Evaluated</TableHeader>
-                    </tr>
-                  </thead>
+              {/* ==============================================
+                  LOADING
+              ============================================== */}
 
-                  <tbody>
-                    {filteredPredictions.map((prediction) => (
-                      <PredictionRow
-                        key={prediction.id}
-                        prediction={prediction}
-                      />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {loading && <PredictionLoading />}
 
-              {/* Mobile cards */}
-              <div className="divide-y divide-white/10 lg:hidden">
-                {filteredPredictions.map((prediction) => (
-                  <PredictionMobileCard
-                    key={prediction.id}
-                    prediction={prediction}
-                  />
-                ))}
-              </div>
+              {/* ==============================================
+                  DESKTOP TABLE
+              ============================================== */}
 
-              {/* Empty */}
-              {filteredPredictions.length === 0 && (
+              {!loading && filteredPredictions.length > 0 && (
+                <div className="hidden overflow-x-auto lg:block">
+                  <table className="w-full min-w-[1200px]">
+                    <thead>
+                      <tr className="border-b border-white/10 bg-white/[0.015]">
+                        <TableHeader>Vehicle</TableHeader>
+
+                        <TableHeader>Predicted Price</TableHeader>
+
+                        <TableHeader>Price Range</TableHeader>
+
+                        <TableHeader>Reliability</TableHeader>
+
+                        <TableHeader>R²</TableHeader>
+
+                        <TableHeader>MAPE</TableHeader>
+
+                        <TableHeader>Training Data</TableHeader>
+
+                        <TableHeader>Evaluated</TableHeader>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {filteredPredictions.map((prediction) => (
+                        <PredictionRow
+                          key={prediction.id}
+                          prediction={prediction}
+                        />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* ==============================================
+                  MOBILE CARDS
+              ============================================== */}
+
+              {!loading && filteredPredictions.length > 0 && (
+                <div className="divide-y divide-white/10 lg:hidden">
+                  {filteredPredictions.map((prediction) => (
+                    <PredictionMobileCard
+                      key={prediction.id}
+                      prediction={prediction}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* ==============================================
+                  EMPTY
+              ============================================== */}
+
+              {!loading && filteredPredictions.length === 0 && !error && (
                 <div className="flex min-h-[350px] flex-col items-center justify-center px-6 text-center">
                   <Search className="h-7 w-7 text-white/20" />
 
@@ -586,8 +836,11 @@ export default function PredictionAccuracyPage() {
                 </div>
               )}
 
-              {/* Footer */}
-              {filteredPredictions.length > 0 && (
+              {/* ==============================================
+                  FOOTER
+              ============================================== */}
+
+              {!loading && filteredPredictions.length > 0 && (
                 <div className="border-t border-white/10 px-5 py-4">
                   <p className="text-xs text-white/30">
                     Showing{" "}
@@ -619,6 +872,7 @@ function MetricCard({
   icon: Icon,
   trend,
   positive,
+  lowerIsBetter,
 }: {
   label: string;
   value: string;
@@ -626,6 +880,7 @@ function MetricCard({
   icon: React.ElementType;
   trend?: string;
   positive?: boolean;
+  lowerIsBetter?: boolean;
 }) {
   return (
     <Card className="border-white/10 bg-white/[0.025] p-5">
@@ -653,9 +908,13 @@ function MetricCard({
             positive ? "text-emerald-400" : "text-red-400"
           }`}
         >
-          <TrendingUp className="h-3 w-3" />
+          {lowerIsBetter ? (
+            <TrendingDown className="h-3 w-3" />
+          ) : (
+            <TrendingUp className="h-3 w-3" />
+          )}
+
           {trend}
-          <span className="text-white/20">vs previous period</span>
         </div>
       )}
     </Card>
@@ -663,22 +922,62 @@ function MetricCard({
 }
 
 /* ============================================================
-   ACCURACY CHART
+   ACCURACY / R² CHART
 ============================================================ */
 
-function AccuracyChart() {
-  const points = [88, 91, 89, 94, 92, 95, 93, 96, 95, 97, 96, 98];
-
+function AccuracyChart({ predictions }: { predictions: Prediction[] }) {
   const width = 1000;
   const height = 280;
 
-  const min = 80;
+  const min = 60;
   const max = 100;
 
-  const getX = (index: number) => (index / (points.length - 1)) * width;
+  const chartPredictions = [...predictions]
+    .sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+    )
+    .slice(-20);
 
-  const getY = (value: number) =>
-    height - ((value - min) / (max - min)) * height;
+  /*
+   * No database records yet.
+   */
+
+  if (!chartPredictions.length) {
+    return (
+      <div className="flex h-[340px] items-center justify-center p-6">
+        <div className="text-center">
+          <BarChart3 className="mx-auto h-8 w-8 text-white/15" />
+
+          <p className="mt-4 text-sm text-white/40">
+            No prediction data available
+          </p>
+
+          <p className="mt-1 text-xs text-white/20">
+            The performance graph will appear once predictions are stored.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const points = chartPredictions.map((prediction) =>
+    getR2Percentage(prediction.testR2),
+  );
+
+  const getX = (index: number) => {
+    if (points.length <= 1) {
+      return width / 2;
+    }
+
+    return (index / (points.length - 1)) * width;
+  };
+
+  const getY = (value: number) => {
+    const clamped = Math.max(min, Math.min(max, value));
+
+    return height - ((clamped - min) / (max - min)) * height;
+  };
 
   const line = points
     .map(
@@ -694,12 +993,29 @@ function AccuracyChart() {
     Z
   `;
 
+  const dates = chartPredictions.map((prediction) =>
+    formatDate(prediction.createdAt),
+  );
+
+  const visibleDates =
+    dates.length <= 6
+      ? dates
+      : [
+          dates[0],
+          dates[Math.floor((dates.length - 1) * 0.2)],
+          dates[Math.floor((dates.length - 1) * 0.4)],
+          dates[Math.floor((dates.length - 1) * 0.6)],
+          dates[Math.floor((dates.length - 1) * 0.8)],
+          dates[dates.length - 1],
+        ];
+
   return (
     <div className="p-5 sm:p-6">
-      <div className="relative h-[280px] w-full overflow-hidden">
+      <div className="relative h-[300px] w-full overflow-hidden">
         {/* Grid */}
+
         <div className="absolute inset-0 flex flex-col justify-between">
-          {[100, 95, 90, 85, 80].map((value) => (
+          {[100, 90, 80, 70, 60].map((value) => (
             <div key={value} className="flex items-center gap-3">
               <span className="w-8 text-right text-[9px] text-white/20">
                 {value}%
@@ -710,10 +1026,21 @@ function AccuracyChart() {
           ))}
         </div>
 
+        {/* Target line */}
+
+        <div
+          className="pointer-events-none absolute left-11 right-0 border-t border-dashed border-white/10"
+          style={{
+            top: `${((max - 80) / (max - min)) * 250}px`,
+          }}
+        />
+
+        {/* SVG */}
+
         <svg
           viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="none"
-          className="absolute bottom-0 left-11 right-0 h-[250px] w-[calc(100%-44px)]"
+          className="absolute bottom-5 left-11 right-0 h-[250px] w-[calc(100%-44px)]"
         >
           <defs>
             <linearGradient id="accuracyGradient" x1="0" y1="0" x2="0" y2="1">
@@ -723,7 +1050,11 @@ function AccuracyChart() {
             </linearGradient>
           </defs>
 
+          {/* Area */}
+
           <path d={area} fill="url(#accuracyGradient)" />
+
+          {/* Line */}
 
           <path
             d={line}
@@ -733,9 +1064,11 @@ function AccuracyChart() {
             vectorEffect="non-scaling-stroke"
           />
 
+          {/* Points */}
+
           {points.map((point, index) => (
             <circle
-              key={index}
+              key={`${point}-${index}`}
               cx={getX(index)}
               cy={getY(point)}
               r="4"
@@ -745,14 +1078,13 @@ function AccuracyChart() {
         </svg>
 
         {/* X axis */}
+
         <div className="absolute bottom-0 left-11 right-0 flex justify-between">
-          {["Aug 10", "Aug 12", "Aug 14", "Aug 16", "Aug 18", "Aug 20"].map(
-            (date) => (
-              <span key={date} className="text-[9px] text-white/20">
-                {date}
-              </span>
-            ),
-          )}
+          {visibleDates.map((date, index) => (
+            <span key={`${date}-${index}`} className="text-[9px] text-white/20">
+              {date}
+            </span>
+          ))}
         </div>
       </div>
     </div>
@@ -774,7 +1106,7 @@ function DistributionRow({
   total: number;
   className: string;
 }) {
-  const percentage = (count / total) * 100;
+  const percentage = total > 0 ? (count / total) * 100 : 0;
 
   return (
     <div>
@@ -786,10 +1118,14 @@ function DistributionRow({
 
       <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
         <div
-          className={`h-full rounded-full ${className}`}
-          style={{ width: `${percentage}%` }}
+          className={`h-full rounded-full transition-all duration-500 ${className}`}
+          style={{
+            width: `${percentage}%`,
+          }}
         />
       </div>
+
+      <p className="mt-1 text-[9px] text-white/20">{percentage.toFixed(0)}%</p>
     </div>
   );
 }
@@ -811,99 +1147,111 @@ function TableHeader({ children }: { children: React.ReactNode }) {
 ============================================================ */
 
 function PredictionRow({ prediction }: { prediction: Prediction }) {
+  const r2 = getR2Percentage(prediction.testR2);
+
   return (
     <tr className="group border-b border-white/[0.06] transition hover:bg-white/[0.025]">
       {/* Vehicle */}
+
       <td className="px-5 py-5">
         <div>
           <p className="text-[9px] uppercase tracking-[0.2em] text-white/25">
-            {prediction.vehicleId}
+            {prediction.id}
           </p>
 
-          <p className="mt-1 text-sm font-medium  text-white">
+          <p className="mt-1 text-sm font-medium text-white">
             {prediction.brand} {prediction.model}
           </p>
 
           <p className="mt-1 text-xs text-white/25">
-            {prediction.year} · {prediction.id}
+            {prediction.year} · {formatNumber(prediction.mileage)} km
           </p>
         </div>
       </td>
 
       {/* Predicted */}
+
       <td className="px-5 py-5">
-        <p className="text-sm text-white/70">
-          {formatPrice(prediction.predictedPrice)}
+        <p className="text-sm font-medium text-white/80">
+          {formatPrice(prediction.price)}
+        </p>
+
+        <p className="mt-1 text-[10px] text-white/25">
+          {formatFullPrice(prediction.price)}
         </p>
       </td>
 
-      {/* Actual */}
-      <td className="px-5 py-5">
-        <p className="text-sm text-white/70">
-          {formatPrice(prediction.actualPrice)}
-        </p>
-      </td>
+      {/* Price Range */}
 
-      {/* Variance */}
       <td className="px-5 py-5">
-        <div className="flex items-center gap-2">
-          {prediction.predictedPrice <= prediction.actualPrice ? (
-            <TrendingUp className="h-3.5 w-3.5 text-red-400" />
-          ) : (
-            <TrendingDown className="h-3.5 w-3.5 text-yellow-400" />
-          )}
+        <div>
+          <p className="text-xs text-white/60">
+            {formatPrice(prediction.minPrice)}
+          </p>
 
-          <span className="text-xs text-white/50">
-            {prediction.errorPercentage.toFixed(2)}%
-          </span>
+          <div className="my-1 h-px w-20 bg-white/10" />
+
+          <p className="text-xs text-white/40">
+            {formatPrice(prediction.maxPrice)}
+          </p>
         </div>
       </td>
 
-      {/* Confidence */}
+      {/* Reliability */}
+
+      <td className="px-5 py-5">
+        <ReliabilityBadge reliability={prediction.reliability} />
+      </td>
+
+      {/* R2 */}
+
       <td className="px-5 py-5">
         <div className="flex items-center gap-3">
           <div className="h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
             <div
-              className="h-full rounded-full bg-white/50"
+              className="h-full rounded-full bg-red-500"
               style={{
-                width: `${prediction.confidence}%`,
+                width: `${r2}%`,
               }}
             />
           </div>
 
-          <span className="text-xs text-white/50">
-            {prediction.confidence}%
+          <span className="text-xs text-white/60">{r2.toFixed(1)}%</span>
+        </div>
+      </td>
+
+      {/* MAPE */}
+
+      <td className="px-5 py-5">
+        <div className="flex items-center gap-2">
+          <TrendingDown className="h-3.5 w-3.5 text-white/30" />
+
+          <span className="text-xs text-white/60">
+            {prediction.testMAPE.toFixed(2)}%
           </span>
         </div>
       </td>
 
-      {/* Accuracy */}
+      {/* Training data */}
+
       <td className="px-5 py-5">
-        <p
-          className={`text-sm font-semibold ${getAccuracyClass(
-            prediction.accuracy,
-          )}`}
-        >
-          {prediction.accuracy.toFixed(2)}%
+        <p className="text-sm text-white/60">
+          {formatNumber(prediction.similarVehiclesInTrainingData)}
         </p>
 
         <p className="mt-1 text-[9px] uppercase tracking-wider text-white/20">
-          Accuracy
+          Similar vehicles
         </p>
       </td>
 
-      {/* Status */}
-      <td className="px-5 py-5">
-        <PredictionStatusBadge status={prediction.status} />
-      </td>
-
       {/* Date */}
+
       <td className="px-5 py-5">
         <div className="flex items-center gap-2">
           <Clock3 className="h-3.5 w-3.5 text-white/20" />
 
           <span className="text-xs text-white/35">
-            {prediction.predictedAt}
+            {formatDate(prediction.createdAt)}
           </span>
         </div>
       </td>
@@ -916,67 +1264,69 @@ function PredictionRow({ prediction }: { prediction: Prediction }) {
 ============================================================ */
 
 function PredictionMobileCard({ prediction }: { prediction: Prediction }) {
+  const r2 = getR2Percentage(prediction.testR2);
+
   return (
     <div className="p-5">
+      {/* Header */}
+
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[9px] uppercase tracking-[0.2em] text-white/25">
-            {prediction.vehicleId}
+            {prediction.id}
           </p>
 
-          <h3 className="mt-1 truncate text-sm font-medium">
+          <h3 className="mt-1 truncate text-sm font-medium text-white">
             {prediction.brand} {prediction.model}
           </h3>
 
           <p className="mt-1 text-xs text-white/25">
-            {prediction.year} · {prediction.id}
+            {prediction.year} · {formatNumber(prediction.mileage)} km
           </p>
         </div>
 
-        <PredictionStatusBadge status={prediction.status} />
+        <ReliabilityBadge reliability={prediction.reliability} />
       </div>
 
       <Separator className="my-5 bg-white/10" />
 
+      {/* Basic information */}
+
       <div className="grid grid-cols-2 gap-5">
+        <MobileMetric label="Predicted" value={formatPrice(prediction.price)} />
+
         <MobileMetric
-          label="Predicted"
-          value={formatPrice(prediction.predictedPrice)}
+          label="Min Price"
+          value={formatPrice(prediction.minPrice)}
         />
 
         <MobileMetric
-          label="Actual"
-          value={formatPrice(prediction.actualPrice)}
+          label="Max Price"
+          value={formatPrice(prediction.maxPrice)}
         />
 
-        <MobileMetric label="Confidence" value={`${prediction.confidence}%`} />
-
         <MobileMetric
-          label="Variance"
-          value={`${prediction.errorPercentage.toFixed(2)}%`}
+          label="MAPE"
+          value={`${prediction.testMAPE.toFixed(2)}%`}
         />
       </div>
+
+      {/* R2 */}
 
       <div className="mt-5 rounded-lg border border-white/[0.07] bg-white/[0.02] p-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[9px] uppercase tracking-[0.2em] text-white/25">
-              Prediction Accuracy
+              Model R²
             </p>
 
-            <p
-              className={`mt-1 text-2xl font-semibold ${getAccuracyClass(
-                prediction.accuracy,
-              )}`}
-            >
-              {prediction.accuracy.toFixed(2)}%
+            <p className="mt-1 text-2xl font-semibold text-white">
+              {r2.toFixed(1)}%
             </p>
           </div>
 
           <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10">
-            <Gauge
-              className={`h-5 w-5 ${getAccuracyClass(prediction.accuracy)}`}
-            />
+            <Gauge className="h-5 w-5 text-white/50" />
           </div>
         </div>
 
@@ -984,15 +1334,51 @@ function PredictionMobileCard({ prediction }: { prediction: Prediction }) {
           <div
             className="h-full rounded-full bg-red-500"
             style={{
-              width: `${prediction.accuracy}%`,
+              width: `${r2}%`,
             }}
           />
         </div>
       </div>
 
+      {/* Details */}
+
+      <div className="mt-5 grid grid-cols-2 gap-4">
+        <MobileMetric label="Fuel" value={prediction.fuelType} />
+
+        <MobileMetric label="Transmission" value={prediction.transmission} />
+
+        <MobileMetric label="Condition" value={prediction.condition} />
+
+        <MobileMetric
+          label="Engine"
+          value={`${prediction.engineCapacity} cc`}
+        />
+      </div>
+
+      {/* Training */}
+
+      <div className="mt-5 rounded-lg border border-white/[0.07] bg-white/[0.02] p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[9px] uppercase tracking-[0.2em] text-white/25">
+              Similar vehicles
+            </p>
+
+            <p className="mt-1 text-lg font-semibold text-white">
+              {formatNumber(prediction.similarVehiclesInTrainingData)}
+            </p>
+          </div>
+
+          <BarChart3 className="h-5 w-5 text-white/30" />
+        </div>
+      </div>
+
+      {/* Date */}
+
       <div className="mt-4 flex items-center gap-2 text-[10px] text-white/25">
         <Clock3 className="h-3.5 w-3.5" />
-        Evaluated {prediction.predictedAt}
+
+        {formatDate(prediction.createdAt)}
       </div>
     </div>
   );
@@ -1004,49 +1390,33 @@ function PredictionMobileCard({ prediction }: { prediction: Prediction }) {
 
 function MobileMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-[9px] uppercase tracking-[0.15em] text-white/25">
         {label}
       </p>
 
-      <p className="mt-1 text-sm text-white/70">{value}</p>
+      <p className="mt-1 truncate text-sm text-white/70">{value}</p>
     </div>
   );
 }
 
 /* ============================================================
-   STATUS BADGE
+   RELIABILITY BADGE
 ============================================================ */
 
-function PredictionStatusBadge({ status }: { status: PredictionStatus }) {
-  const config = {
-    Accurate: {
-      icon: CheckCircle2,
-      className: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
-    },
+function ReliabilityBadge({ reliability }: { reliability: string }) {
+  const normalized = normalizeReliability(reliability);
 
-    Close: {
-      icon: CircleAlert,
-      className: "border-yellow-500/20 bg-yellow-500/10 text-yellow-400",
-    },
-
-    "Needs Review": {
-      icon: CircleAlert,
-      className: "border-red-500/20 bg-red-500/10 text-red-400",
-    },
-  };
-
-  const current = config[status];
-  const Icon = current.icon;
+  const Icon = normalized === "High" ? CheckCircle2 : CircleAlert;
 
   return (
     <Badge
       variant="outline"
-      className={`gap-1.5 rounded-full ${current.className}`}
+      className={`gap-1.5 rounded-full ${getReliabilityClass(reliability)}`}
     >
       <Icon className="h-3 w-3" />
 
-      {status}
+      {normalized}
     </Badge>
   );
 }
@@ -1069,7 +1439,7 @@ function SelectFilter({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 min-w-[130px] appearance-none rounded-md border border-white/10 bg-black/40 px-4 pr-9 text-sm text-white outline-none transition focus:border-red-500"
+        className="h-11 min-w-[140px] appearance-none rounded-md border border-white/10 bg-black/40 px-4 pr-9 text-sm text-white outline-none transition focus:border-red-500"
       >
         {options.map((option) => (
           <option key={option} value={option} className="bg-[#0b0b0b]">
@@ -1079,6 +1449,25 @@ function SelectFilter({
       </select>
 
       <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/30" />
+    </div>
+  );
+}
+
+/* ============================================================
+   LOADING STATE
+============================================================ */
+
+function PredictionLoading() {
+  return (
+    <div className="p-5 sm:p-8">
+      <div className="space-y-4">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div
+            key={index}
+            className="h-16 animate-pulse rounded-lg bg-white/[0.03]"
+          />
+        ))}
+      </div>
     </div>
   );
 }
