@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { spawn } from "child_process";
-import path from "path";
+//import path from "path";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
+import fs from "node:fs";
+import path from "node:path";
 /* ============================================================
    TYPES
 ============================================================ */
@@ -70,164 +71,98 @@ type PythonPrediction = {
    RUN PYTHON
 ============================================================ */
 
-function runPythonPrediction(
-  args: string[],
-): Promise<PythonPrediction> {
+function runPythonPrediction(args: string[]): Promise<PythonPrediction> {
   return new Promise((resolve, reject) => {
-    const mlDirectory = path.join(
-      process.cwd(),
-      "ml",
+    const mlDirectory = path.join(process.cwd(), "ml");
+
+    const pythonCandidates = [
+      path.join(mlDirectory, ".venv", "Scripts", "python.exe"),
+      path.join(mlDirectory, "venv", "Scripts", "python.exe"),
+    ];
+
+    const pythonExecutable = pythonCandidates.find((filePath) =>
+      fs.existsSync(filePath),
     );
 
-    const pythonExecutable = path.join(
-      mlDirectory,
-      "venv",
-      "Scripts",
-      "python.exe",
-    );
+    if (!pythonExecutable) {
+      throw new Error(
+        `Python virtual environment not found. Expected one of:\n${pythonCandidates.join("\n")}`,
+      );
+    }
 
-    const pythonScript = path.join(
-      mlDirectory,
-      "predict.py",
-    );
+    const pythonScript = path.join(mlDirectory, "predict.py");
 
-    console.log(
-      "==================================================",
-    );
+    console.log("==================================================");
 
-    console.log(
-      "[prediction] Starting Python prediction",
-    );
+    console.log("[prediction] Starting Python prediction");
 
-    console.log(
-      "[prediction] Working directory:",
-      mlDirectory,
-    );
+    console.log("[prediction] Working directory:", mlDirectory);
 
-    console.log(
-      "[prediction] Python executable:",
-      pythonExecutable,
-    );
+    console.log("[prediction] Python executable:", pythonExecutable);
 
-    console.log(
-      "[prediction] Python script:",
-      pythonScript,
-    );
+    console.log("[prediction] Python script:", pythonScript);
 
-    console.log(
-      "[prediction] Arguments:",
-      args,
-    );
+    console.log("[prediction] Arguments:", args);
 
-    console.log(
-      "==================================================",
-    );
+    console.log("==================================================");
 
-    const python = spawn(
-      pythonExecutable,
-      [
-        pythonScript,
-        ...args,
-      ],
-      {
-        cwd: mlDirectory,
-        windowsHide: true,
-      },
-    );
+    const python = spawn(pythonExecutable, [pythonScript, ...args], {
+      cwd: mlDirectory,
+      windowsHide: true,
+    });
 
     let stdout = "";
     let stderr = "";
 
-    python.stdout.on(
-      "data",
-      (data: Buffer) => {
-        stdout += data.toString();
-      },
-    );
+    python.stdout.on("data", (data: Buffer) => {
+      stdout += data.toString();
+    });
 
-    python.stderr.on(
-      "data",
-      (data: Buffer) => {
-        stderr += data.toString();
-      },
-    );
+    python.stderr.on("data", (data: Buffer) => {
+      stderr += data.toString();
+    });
 
-    python.on(
-      "error",
-      (error) => {
-        console.error(
-          "[prediction] Failed to start Python:",
-          error,
+    python.on("error", (error) => {
+      console.error("[prediction] Failed to start Python:", error);
+
+      reject(error);
+    });
+
+    python.on("close", (code) => {
+      console.log("[prediction] Python exit code:", code);
+
+      console.log("[prediction] Python stdout:", stdout);
+
+      if (stderr) {
+        console.error("[prediction] Python stderr:", stderr);
+      }
+
+      if (code !== 0) {
+        reject(
+          new Error(stderr.trim() || `Python process exited with code ${code}`),
         );
 
-        reject(error);
-      },
-    );
+        return;
+      }
 
-    python.on(
-      "close",
-      (code) => {
-        console.log(
-          "[prediction] Python exit code:",
-          code,
-        );
+      const output = stdout.trim();
 
-        console.log(
-          "[prediction] Python stdout:",
-          stdout,
-        );
+      if (!output) {
+        reject(new Error("Python prediction returned an empty response."));
 
-        if (stderr) {
-          console.error(
-            "[prediction] Python stderr:",
-            stderr,
-          );
-        }
+        return;
+      }
 
-        if (code !== 0) {
-          reject(
-            new Error(
-              stderr.trim() ||
-                `Python process exited with code ${code}`,
-            ),
-          );
+      try {
+        const result = JSON.parse(output) as PythonPrediction;
 
-          return;
-        }
+        resolve(result);
+      } catch (error) {
+        console.error("[prediction] Python returned invalid JSON:", output);
 
-        const output = stdout.trim();
-
-        if (!output) {
-          reject(
-            new Error(
-              "Python prediction returned an empty response.",
-            ),
-          );
-
-          return;
-        }
-
-        try {
-          const result =
-            JSON.parse(
-              output,
-            ) as PythonPrediction;
-
-          resolve(result);
-        } catch (error) {
-          console.error(
-            "[prediction] Python returned invalid JSON:",
-            output,
-          );
-
-          reject(
-            new Error(
-              "Python prediction returned invalid JSON.",
-            ),
-          );
-        }
-      },
-    );
+        reject(new Error("Python prediction returned invalid JSON."));
+      }
+    });
   });
 }
 
@@ -235,19 +170,12 @@ function runPythonPrediction(
    POST
 ============================================================ */
 
-export async function POST(
-  request: Request,
-) {
-  console.log(
-    "==================================================",
-  );
+export async function POST(request: Request) {
+  console.log("==================================================");
 
-  console.log(
-    "[prediction] POST /api/prediction HIT",
-  );
+  console.log("[prediction] POST /api/prediction HIT");
 
-  console.log(
-    "==================================================");
+  console.log("==================================================");
 
   try {
     /* ========================================================
@@ -257,15 +185,12 @@ export async function POST(
     const session = await auth();
 
     if (!session?.user?.id) {
-      console.warn(
-        "[prediction] Unauthorized prediction request",
-      );
+      console.warn("[prediction] Unauthorized prediction request");
 
       return NextResponse.json(
         {
           success: false,
-          error:
-            "You must be logged in to make a prediction.",
+          error: "You must be logged in to make a prediction.",
         },
         {
           status: 401,
@@ -275,22 +200,15 @@ export async function POST(
 
     const userId = session.user.id;
 
-    console.log(
-      "[prediction] Authenticated user:",
-      userId,
-    );
+    console.log("[prediction] Authenticated user:", userId);
 
     /* ========================================================
        READ REQUEST
     ======================================================== */
 
-    const body =
-      (await request.json()) as PredictionRequest;
+    const body = (await request.json()) as PredictionRequest;
 
-    console.log(
-      "[prediction] Request body:",
-      body,
-    );
+    console.log("[prediction] Request body:", body);
 
     /* ========================================================
        VALIDATION
@@ -311,8 +229,7 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          error:
-            "All vehicle fields are required.",
+          error: "All vehicle fields are required.",
         },
         {
           status: 400,
@@ -320,17 +237,11 @@ export async function POST(
       );
     }
 
-    const year = Number(
-      body.year,
-    );
+    const year = Number(body.year);
 
-    const mileage = Number(
-      body.mileage,
-    );
+    const mileage = Number(body.mileage);
 
-    const engineCapacity = Number(
-      body.engineCapacity,
-    );
+    const engineCapacity = Number(body.engineCapacity);
 
     if (
       !Number.isFinite(year) ||
@@ -340,8 +251,7 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          error:
-            "Year, mileage and engine capacity must be valid numbers.",
+          error: "Year, mileage and engine capacity must be valid numbers.",
         },
         {
           status: 400,
@@ -379,24 +289,15 @@ export async function POST(
       String(body.condition),
     ];
 
-    console.log(
-      "[prediction] Sending arguments to Python:",
-      pythonArgs,
-    );
+    console.log("[prediction] Sending arguments to Python:", pythonArgs);
 
     /* ========================================================
        RUN PYTHON
     ======================================================== */
 
-    const prediction =
-      await runPythonPrediction(
-        pythonArgs,
-      );
+    const prediction = await runPythonPrediction(pythonArgs);
 
-    console.log(
-      "[prediction] Python result:",
-      prediction,
-    );
+    console.log("[prediction] Python result:", prediction);
 
     /* ========================================================
        CHECK PYTHON RESULT
@@ -406,9 +307,7 @@ export async function POST(
       return NextResponse.json(
         {
           success: false,
-          error:
-            prediction.error ||
-            "Python prediction failed.",
+          error: prediction.error || "Python prediction failed.",
         },
         {
           status: 500,
@@ -420,21 +319,13 @@ export async function POST(
        MAKE SURE PYTHON RETURNED COMPLETE DATA
     ======================================================== */
 
-    if (
-      !prediction.prediction ||
-      !prediction.vehicle ||
-      !prediction.model
-    ) {
-      console.error(
-        "[prediction] Missing prediction structure:",
-        prediction,
-      );
+    if (!prediction.prediction || !prediction.vehicle || !prediction.model) {
+      console.error("[prediction] Missing prediction structure:", prediction);
 
       return NextResponse.json(
         {
           success: false,
-          error:
-            "Prediction service returned incomplete data.",
+          error: "Prediction service returned incomplete data.",
         },
         {
           status: 500,
@@ -442,8 +333,7 @@ export async function POST(
       );
     }
 
-    const result =
-      prediction;
+    const result = prediction;
 
     /* ========================================================
        SAVE PREDICTION TO DATABASE
@@ -454,110 +344,77 @@ export async function POST(
     ======================================================== */
 
     try {
-      const savedPrediction =
-        await prisma.vehiclePrediction.create({
-          data: {
-            userId,
+      const savedPrediction = await prisma.vehiclePrediction.create({
+        data: {
+          userId,
 
-            /* ================================================
+          /* ================================================
                VEHICLE DATA
             ================================================= */
 
-            brand:
-              result.vehicle.brand,
+          brand: result.vehicle.brand,
 
-            model:
-              result.vehicle.model,
+          model: result.vehicle.model,
 
-            year:
-              result.vehicle.year,
+          year: result.vehicle.year,
 
-            mileage:
-              Math.round(
-                result.vehicle.mileage,
-              ),
+          mileage: Math.round(result.vehicle.mileage),
 
-            fuelType:
-              result.vehicle.fuelType,
+          fuelType: result.vehicle.fuelType,
 
-            transmission:
-              result.vehicle.transmission,
+          transmission: result.vehicle.transmission,
 
-            engineCapacity:
-              Math.round(
-                result.vehicle.engineCapacity,
-              ),
+          engineCapacity: Math.round(result.vehicle.engineCapacity),
 
-            condition:
-              result.vehicle.condition,
+          condition: result.vehicle.condition,
 
-            /* ================================================
+          /* ================================================
                PREDICTION DATA
             ================================================= */
 
-            price:
-              result.prediction.price,
+          price: result.prediction.price,
 
-            priceMillions:
-              result.prediction.priceMillions,
+          priceMillions: result.prediction.priceMillions,
 
-            minPrice:
-              result.prediction.minPrice,
+          minPrice: result.prediction.minPrice,
 
-            maxPrice:
-              result.prediction.maxPrice,
+          maxPrice: result.prediction.maxPrice,
 
-            minPriceMillions:
-              result.prediction.minPriceMillions,
+          minPriceMillions: result.prediction.minPriceMillions,
 
-            maxPriceMillions:
-              result.prediction.maxPriceMillions,
+          maxPriceMillions: result.prediction.maxPriceMillions,
 
-            reliability:
-              result.prediction.reliability,
+          reliability: result.prediction.reliability,
 
-            reliabilityNote:
-              result.prediction.reliabilityNote,
+          reliabilityNote: result.prediction.reliabilityNote,
 
-            similarVehiclesInTrainingData:
-              result.prediction
-                .similarVehiclesInTrainingData,
+          similarVehiclesInTrainingData:
+            result.prediction.similarVehiclesInTrainingData,
 
-            intervalBasis:
-              result.prediction
-                .intervalBasis ?? null,
+          intervalBasis: result.prediction.intervalBasis ?? null,
 
-            intervalHalfWidthPercent:
-              result.prediction
-                .intervalHalfWidthPercent,
+          intervalHalfWidthPercent: result.prediction.intervalHalfWidthPercent,
 
-            /* ================================================
+          /* ================================================
                MODEL DATA DISPLAYED ON PAGE
             ================================================= */
 
-            modelName:
-              result.model.name,
+          modelName: result.model.name,
 
-            modelType:
-              result.model.type,
+          modelType: result.model.type,
 
-            testMAPE:
-              result.model.testMAPE,
+          testMAPE: result.model.testMAPE,
 
-            testR2:
-              result.model.testR2,
-          },
-        });
+          testR2: result.model.testR2,
+        },
+      });
 
       console.log(
         "[prediction] Prediction saved successfully:",
         savedPrediction.id,
       );
     } catch (databaseError) {
-      console.error(
-        "[prediction] Failed to save prediction:",
-        databaseError,
-      );
+      console.error("[prediction] Failed to save prediction:", databaseError);
 
       return NextResponse.json(
         {
@@ -575,25 +432,16 @@ export async function POST(
        RETURN SAME RESULT TO FRONTEND
     ======================================================== */
 
-    return NextResponse.json(
-      result,
-      {
-        status: 200,
-      },
-    );
+    return NextResponse.json(result, {
+      status: 200,
+    });
   } catch (error) {
-    console.error(
-      "[prediction] API error:",
-      error,
-    );
+    console.error("[prediction] API error:", error);
 
     return NextResponse.json(
       {
         success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Prediction failed.",
+        error: error instanceof Error ? error.message : "Prediction failed.",
       },
       {
         status: 500,
