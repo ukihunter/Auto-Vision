@@ -76,3 +76,8 @@ export type AIMessage = Prisma.AIMessageModel
  * 
  */
 export type AIInspection = Prisma.AIInspectionModel
+/**
+ * Model VehiclePrediction
+ * 
+ */
+export type VehiclePrediction = Prisma.VehiclePredictionModel

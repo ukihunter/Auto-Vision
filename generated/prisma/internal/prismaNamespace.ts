@@ -403,7 +403,8 @@ export const ModelName = {
   Vehicle: 'Vehicle',
   AIConversation: 'AIConversation',
   AIMessage: 'AIMessage',
-  AIInspection: 'AIInspection'
+  AIInspection: 'AIInspection',
+  VehiclePrediction: 'VehiclePrediction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -419,7 +420,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "account" | "session" | "vehicle" | "aIConversation" | "aIMessage" | "aIInspection"
+    modelProps: "user" | "account" | "session" | "vehicle" | "aIConversation" | "aIMessage" | "aIInspection" | "vehiclePrediction"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -885,6 +886,72 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    VehiclePrediction: {
+      payload: Prisma.$VehiclePredictionPayload<ExtArgs>
+      fields: Prisma.VehiclePredictionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VehiclePredictionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VehiclePredictionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VehiclePredictionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VehiclePredictionPayload>
+        }
+        findFirst: {
+          args: Prisma.VehiclePredictionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VehiclePredictionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VehiclePredictionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VehiclePredictionPayload>
+        }
+        findMany: {
+          args: Prisma.VehiclePredictionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VehiclePredictionPayload>[]
+        }
+        create: {
+          args: Prisma.VehiclePredictionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VehiclePredictionPayload>
+        }
+        createMany: {
+          args: Prisma.VehiclePredictionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        delete: {
+          args: Prisma.VehiclePredictionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VehiclePredictionPayload>
+        }
+        update: {
+          args: Prisma.VehiclePredictionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VehiclePredictionPayload>
+        }
+        deleteMany: {
+          args: Prisma.VehiclePredictionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VehiclePredictionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        upsert: {
+          args: Prisma.VehiclePredictionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VehiclePredictionPayload>
+        }
+        aggregate: {
+          args: Prisma.VehiclePredictionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVehiclePrediction>
+        }
+        groupBy: {
+          args: Prisma.VehiclePredictionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VehiclePredictionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VehiclePredictionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VehiclePredictionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1033,6 +1100,38 @@ export const AIInspectionScalarFieldEnum = {
 export type AIInspectionScalarFieldEnum = (typeof AIInspectionScalarFieldEnum)[keyof typeof AIInspectionScalarFieldEnum]
 
 
+export const VehiclePredictionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  brand: 'brand',
+  model: 'model',
+  year: 'year',
+  mileage: 'mileage',
+  fuelType: 'fuelType',
+  transmission: 'transmission',
+  engineCapacity: 'engineCapacity',
+  condition: 'condition',
+  price: 'price',
+  priceMillions: 'priceMillions',
+  minPrice: 'minPrice',
+  maxPrice: 'maxPrice',
+  minPriceMillions: 'minPriceMillions',
+  maxPriceMillions: 'maxPriceMillions',
+  reliability: 'reliability',
+  reliabilityNote: 'reliabilityNote',
+  similarVehiclesInTrainingData: 'similarVehiclesInTrainingData',
+  intervalBasis: 'intervalBasis',
+  intervalHalfWidthPercent: 'intervalHalfWidthPercent',
+  modelName: 'modelName',
+  modelType: 'modelType',
+  testMAPE: 'testMAPE',
+  testR2: 'testR2',
+  createdAt: 'createdAt'
+} as const
+
+export type VehiclePredictionScalarFieldEnum = (typeof VehiclePredictionScalarFieldEnum)[keyof typeof VehiclePredictionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -1153,6 +1252,24 @@ export const AIInspectionOrderByRelevanceFieldEnum = {
 } as const
 
 export type AIInspectionOrderByRelevanceFieldEnum = (typeof AIInspectionOrderByRelevanceFieldEnum)[keyof typeof AIInspectionOrderByRelevanceFieldEnum]
+
+
+export const VehiclePredictionOrderByRelevanceFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  brand: 'brand',
+  model: 'model',
+  fuelType: 'fuelType',
+  transmission: 'transmission',
+  condition: 'condition',
+  reliability: 'reliability',
+  reliabilityNote: 'reliabilityNote',
+  intervalBasis: 'intervalBasis',
+  modelName: 'modelName',
+  modelType: 'modelType'
+} as const
+
+export type VehiclePredictionOrderByRelevanceFieldEnum = (typeof VehiclePredictionOrderByRelevanceFieldEnum)[keyof typeof VehiclePredictionOrderByRelevanceFieldEnum]
 
 
 
@@ -1409,6 +1526,7 @@ export type GlobalOmitConfig = {
   aIConversation?: Prisma.AIConversationOmit
   aIMessage?: Prisma.AIMessageOmit
   aIInspection?: Prisma.AIInspectionOmit
+  vehiclePrediction?: Prisma.VehiclePredictionOmit
 }
 
 /* Types for Logging */

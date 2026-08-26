@@ -234,6 +234,7 @@ export type UserWhereInput = {
   sessions?: Prisma.SessionListRelationFilter
   aiInspections?: Prisma.AIInspectionListRelationFilter
   aiConversations?: Prisma.AIConversationListRelationFilter
+  vehiclePredictions?: Prisma.VehiclePredictionListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -252,6 +253,7 @@ export type UserOrderByWithRelationInput = {
   sessions?: Prisma.SessionOrderByRelationAggregateInput
   aiInspections?: Prisma.AIInspectionOrderByRelationAggregateInput
   aiConversations?: Prisma.AIConversationOrderByRelationAggregateInput
+  vehiclePredictions?: Prisma.VehiclePredictionOrderByRelationAggregateInput
   _relevance?: Prisma.UserOrderByRelevanceInput
 }
 
@@ -274,6 +276,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   sessions?: Prisma.SessionListRelationFilter
   aiInspections?: Prisma.AIInspectionListRelationFilter
   aiConversations?: Prisma.AIConversationListRelationFilter
+  vehiclePredictions?: Prisma.VehiclePredictionListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -326,6 +329,7 @@ export type UserCreateInput = {
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   aiInspections?: Prisma.AIInspectionCreateNestedManyWithoutUserInput
   aiConversations?: Prisma.AIConversationCreateNestedManyWithoutUserInput
+  vehiclePredictions?: Prisma.VehiclePredictionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -344,6 +348,7 @@ export type UserUncheckedCreateInput = {
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   aiInspections?: Prisma.AIInspectionUncheckedCreateNestedManyWithoutUserInput
   aiConversations?: Prisma.AIConversationUncheckedCreateNestedManyWithoutUserInput
+  vehiclePredictions?: Prisma.VehiclePredictionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -362,6 +367,7 @@ export type UserUpdateInput = {
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   aiInspections?: Prisma.AIInspectionUpdateManyWithoutUserNestedInput
   aiConversations?: Prisma.AIConversationUpdateManyWithoutUserNestedInput
+  vehiclePredictions?: Prisma.VehiclePredictionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -380,6 +386,7 @@ export type UserUncheckedUpdateInput = {
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   aiInspections?: Prisma.AIInspectionUncheckedUpdateManyWithoutUserNestedInput
   aiConversations?: Prisma.AIConversationUncheckedUpdateManyWithoutUserNestedInput
+  vehiclePredictions?: Prisma.VehiclePredictionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -564,6 +571,20 @@ export type UserUpdateOneRequiredWithoutAiInspectionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAiInspectionsInput, Prisma.UserUpdateWithoutAiInspectionsInput>, Prisma.UserUncheckedUpdateWithoutAiInspectionsInput>
 }
 
+export type UserCreateNestedOneWithoutVehiclePredictionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutVehiclePredictionsInput, Prisma.UserUncheckedCreateWithoutVehiclePredictionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutVehiclePredictionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutVehiclePredictionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutVehiclePredictionsInput, Prisma.UserUncheckedCreateWithoutVehiclePredictionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutVehiclePredictionsInput
+  upsert?: Prisma.UserUpsertWithoutVehiclePredictionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutVehiclePredictionsInput, Prisma.UserUpdateWithoutVehiclePredictionsInput>, Prisma.UserUncheckedUpdateWithoutVehiclePredictionsInput>
+}
+
 export type UserCreateWithoutAccountsInput = {
   id?: string
   name?: string | null
@@ -579,6 +600,7 @@ export type UserCreateWithoutAccountsInput = {
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   aiInspections?: Prisma.AIInspectionCreateNestedManyWithoutUserInput
   aiConversations?: Prisma.AIConversationCreateNestedManyWithoutUserInput
+  vehiclePredictions?: Prisma.VehiclePredictionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -596,6 +618,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   aiInspections?: Prisma.AIInspectionUncheckedCreateNestedManyWithoutUserInput
   aiConversations?: Prisma.AIConversationUncheckedCreateNestedManyWithoutUserInput
+  vehiclePredictions?: Prisma.VehiclePredictionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -629,6 +652,7 @@ export type UserUpdateWithoutAccountsInput = {
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   aiInspections?: Prisma.AIInspectionUpdateManyWithoutUserNestedInput
   aiConversations?: Prisma.AIConversationUpdateManyWithoutUserNestedInput
+  vehiclePredictions?: Prisma.VehiclePredictionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -646,6 +670,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   aiInspections?: Prisma.AIInspectionUncheckedUpdateManyWithoutUserNestedInput
   aiConversations?: Prisma.AIConversationUncheckedUpdateManyWithoutUserNestedInput
+  vehiclePredictions?: Prisma.VehiclePredictionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -663,6 +688,7 @@ export type UserCreateWithoutSessionsInput = {
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   aiInspections?: Prisma.AIInspectionCreateNestedManyWithoutUserInput
   aiConversations?: Prisma.AIConversationCreateNestedManyWithoutUserInput
+  vehiclePredictions?: Prisma.VehiclePredictionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -680,6 +706,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   aiInspections?: Prisma.AIInspectionUncheckedCreateNestedManyWithoutUserInput
   aiConversations?: Prisma.AIConversationUncheckedCreateNestedManyWithoutUserInput
+  vehiclePredictions?: Prisma.VehiclePredictionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -713,6 +740,7 @@ export type UserUpdateWithoutSessionsInput = {
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   aiInspections?: Prisma.AIInspectionUpdateManyWithoutUserNestedInput
   aiConversations?: Prisma.AIConversationUpdateManyWithoutUserNestedInput
+  vehiclePredictions?: Prisma.VehiclePredictionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -730,6 +758,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   aiInspections?: Prisma.AIInspectionUncheckedUpdateManyWithoutUserNestedInput
   aiConversations?: Prisma.AIConversationUncheckedUpdateManyWithoutUserNestedInput
+  vehiclePredictions?: Prisma.VehiclePredictionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAiConversationsInput = {
@@ -747,6 +776,7 @@ export type UserCreateWithoutAiConversationsInput = {
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   aiInspections?: Prisma.AIInspectionCreateNestedManyWithoutUserInput
+  vehiclePredictions?: Prisma.VehiclePredictionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAiConversationsInput = {
@@ -764,6 +794,7 @@ export type UserUncheckedCreateWithoutAiConversationsInput = {
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   aiInspections?: Prisma.AIInspectionUncheckedCreateNestedManyWithoutUserInput
+  vehiclePredictions?: Prisma.VehiclePredictionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAiConversationsInput = {
@@ -797,6 +828,7 @@ export type UserUpdateWithoutAiConversationsInput = {
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   aiInspections?: Prisma.AIInspectionUpdateManyWithoutUserNestedInput
+  vehiclePredictions?: Prisma.VehiclePredictionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAiConversationsInput = {
@@ -814,6 +846,7 @@ export type UserUncheckedUpdateWithoutAiConversationsInput = {
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   aiInspections?: Prisma.AIInspectionUncheckedUpdateManyWithoutUserNestedInput
+  vehiclePredictions?: Prisma.VehiclePredictionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAiInspectionsInput = {
@@ -831,6 +864,7 @@ export type UserCreateWithoutAiInspectionsInput = {
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   aiConversations?: Prisma.AIConversationCreateNestedManyWithoutUserInput
+  vehiclePredictions?: Prisma.VehiclePredictionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAiInspectionsInput = {
@@ -848,6 +882,7 @@ export type UserUncheckedCreateWithoutAiInspectionsInput = {
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   aiConversations?: Prisma.AIConversationUncheckedCreateNestedManyWithoutUserInput
+  vehiclePredictions?: Prisma.VehiclePredictionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAiInspectionsInput = {
@@ -881,6 +916,7 @@ export type UserUpdateWithoutAiInspectionsInput = {
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   aiConversations?: Prisma.AIConversationUpdateManyWithoutUserNestedInput
+  vehiclePredictions?: Prisma.VehiclePredictionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAiInspectionsInput = {
@@ -898,6 +934,95 @@ export type UserUncheckedUpdateWithoutAiInspectionsInput = {
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   aiConversations?: Prisma.AIConversationUncheckedUpdateManyWithoutUserNestedInput
+  vehiclePredictions?: Prisma.VehiclePredictionUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutVehiclePredictionsInput = {
+  id?: string
+  name?: string | null
+  email: string
+  emailVerified?: Date | string | null
+  image?: string | null
+  password?: string | null
+  role?: $Enums.UserRole
+  status?: $Enums.UserStatus
+  lastActiveAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  aiInspections?: Prisma.AIInspectionCreateNestedManyWithoutUserInput
+  aiConversations?: Prisma.AIConversationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutVehiclePredictionsInput = {
+  id?: string
+  name?: string | null
+  email: string
+  emailVerified?: Date | string | null
+  image?: string | null
+  password?: string | null
+  role?: $Enums.UserRole
+  status?: $Enums.UserStatus
+  lastActiveAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  aiInspections?: Prisma.AIInspectionUncheckedCreateNestedManyWithoutUserInput
+  aiConversations?: Prisma.AIConversationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutVehiclePredictionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutVehiclePredictionsInput, Prisma.UserUncheckedCreateWithoutVehiclePredictionsInput>
+}
+
+export type UserUpsertWithoutVehiclePredictionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutVehiclePredictionsInput, Prisma.UserUncheckedUpdateWithoutVehiclePredictionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutVehiclePredictionsInput, Prisma.UserUncheckedCreateWithoutVehiclePredictionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutVehiclePredictionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutVehiclePredictionsInput, Prisma.UserUncheckedUpdateWithoutVehiclePredictionsInput>
+}
+
+export type UserUpdateWithoutVehiclePredictionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  lastActiveAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  aiInspections?: Prisma.AIInspectionUpdateManyWithoutUserNestedInput
+  aiConversations?: Prisma.AIConversationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutVehiclePredictionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  lastActiveAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  aiInspections?: Prisma.AIInspectionUncheckedUpdateManyWithoutUserNestedInput
+  aiConversations?: Prisma.AIConversationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -910,6 +1035,7 @@ export type UserCountOutputType = {
   sessions: number
   aiInspections: number
   aiConversations: number
+  vehiclePredictions: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -917,6 +1043,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   sessions?: boolean | UserCountOutputTypeCountSessionsArgs
   aiInspections?: boolean | UserCountOutputTypeCountAiInspectionsArgs
   aiConversations?: boolean | UserCountOutputTypeCountAiConversationsArgs
+  vehiclePredictions?: boolean | UserCountOutputTypeCountVehiclePredictionsArgs
 }
 
 /**
@@ -957,6 +1084,13 @@ export type UserCountOutputTypeCountAiConversationsArgs<ExtArgs extends runtime.
   where?: Prisma.AIConversationWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountVehiclePredictionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VehiclePredictionWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -974,6 +1108,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   aiInspections?: boolean | Prisma.User$aiInspectionsArgs<ExtArgs>
   aiConversations?: boolean | Prisma.User$aiConversationsArgs<ExtArgs>
+  vehiclePredictions?: boolean | Prisma.User$vehiclePredictionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -999,6 +1134,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   aiInspections?: boolean | Prisma.User$aiInspectionsArgs<ExtArgs>
   aiConversations?: boolean | Prisma.User$aiConversationsArgs<ExtArgs>
+  vehiclePredictions?: boolean | Prisma.User$vehiclePredictionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 
@@ -1009,6 +1145,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     sessions: Prisma.$SessionPayload<ExtArgs>[]
     aiInspections: Prisma.$AIInspectionPayload<ExtArgs>[]
     aiConversations: Prisma.$AIConversationPayload<ExtArgs>[]
+    vehiclePredictions: Prisma.$VehiclePredictionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1366,6 +1503,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   sessions<T extends Prisma.User$sessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   aiInspections<T extends Prisma.User$aiInspectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$aiInspectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AIInspectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   aiConversations<T extends Prisma.User$aiConversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$aiConversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AIConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  vehiclePredictions<T extends Prisma.User$vehiclePredictionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$vehiclePredictionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VehiclePredictionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1847,6 +1985,30 @@ export type User$aiConversationsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.AIConversationScalarFieldEnum | Prisma.AIConversationScalarFieldEnum[]
+}
+
+/**
+ * User.vehiclePredictions
+ */
+export type User$vehiclePredictionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VehiclePrediction
+   */
+  select?: Prisma.VehiclePredictionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VehiclePrediction
+   */
+  omit?: Prisma.VehiclePredictionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VehiclePredictionInclude<ExtArgs> | null
+  where?: Prisma.VehiclePredictionWhereInput
+  orderBy?: Prisma.VehiclePredictionOrderByWithRelationInput | Prisma.VehiclePredictionOrderByWithRelationInput[]
+  cursor?: Prisma.VehiclePredictionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VehiclePredictionScalarFieldEnum | Prisma.VehiclePredictionScalarFieldEnum[]
 }
 
 /**
