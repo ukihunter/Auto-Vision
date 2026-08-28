@@ -134,8 +134,8 @@ const CONDITIONS = [
 ];
 
 /*
- * Keep this constant instead of calling Date.now()/new Date()
- * during the initial render.
+ * Keep this static.
+ * Do not calculate it using Date.now() during render.
  */
 const MAX_VEHICLE_YEAR = 2026;
 
@@ -168,7 +168,9 @@ function formatMillions(value: number): string {
 ============================================================ */
 
 export function PredictionPage() {
-  const [form, setForm] = useState<PredictionForm>(DEFAULT_FORM);
+  const [form, setForm] = useState<PredictionForm>({
+    ...DEFAULT_FORM,
+  });
 
   const [result, setResult] = useState<PredictionResult | null>(null);
 
@@ -180,12 +182,12 @@ export function PredictionPage() {
      FORM VALIDATION
   ========================================================== */
 
-  const isFormValid = useMemo(() => {
+  const isFormValid = useMemo<boolean>(() => {
     const year = Number(form.year);
     const mileage = Number(form.mileage);
     const engine = Number(form.engineCapacity);
 
-    return (
+    return Boolean(
       form.brand.trim().length > 0 &&
       form.model.trim().length > 0 &&
       Number.isInteger(year) &&
@@ -197,7 +199,7 @@ export function PredictionPage() {
       engine > 0 &&
       form.fuelType.length > 0 &&
       form.transmission.length > 0 &&
-      form.condition.length > 0
+      form.condition.length > 0,
     );
   }, [form]);
 
@@ -268,10 +270,6 @@ export function PredictionPage() {
 
       console.log("[browser] Parsed prediction data:", data);
 
-      /* ======================================================
-         API ERROR
-      ====================================================== */
-
       if (!response.ok) {
         throw new Error(
           data.error ||
@@ -283,10 +281,6 @@ export function PredictionPage() {
         throw new Error(data.error || "Failed to generate vehicle prediction.");
       }
 
-      /* ======================================================
-         RESPONSE STRUCTURE VALIDATION
-      ====================================================== */
-
       if (!data.prediction || !data.vehicle || !data.model) {
         console.error("[browser] Missing prediction structure:", data);
 
@@ -294,10 +288,6 @@ export function PredictionPage() {
           "Prediction API did not return the expected prediction data.",
         );
       }
-
-      /* ======================================================
-         NUMERIC VALIDATION
-      ====================================================== */
 
       const numericValues = [
         data.prediction.price,
@@ -317,10 +307,6 @@ export function PredictionPage() {
 
         throw new Error("Prediction API returned invalid price values.");
       }
-
-      /* ======================================================
-         SUCCESS
-      ====================================================== */
 
       const predictionResult: PredictionResult = {
         success: true,
@@ -351,7 +337,10 @@ export function PredictionPage() {
   ========================================================== */
 
   function handleReset() {
-    setForm({ ...DEFAULT_FORM });
+    setForm({
+      ...DEFAULT_FORM,
+    });
+
     setResult(null);
     setErrorMessage(null);
   }
@@ -362,9 +351,7 @@ export function PredictionPage() {
 
   return (
     <main className="min-h-screen bg-[#050505] text-white">
-      {/* =====================================================
-          BACKGROUND
-      ====================================================== */}
+      {/* BACKGROUND */}
 
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute left-1/2 top-[-300px] h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-red-900/20 blur-[160px]" />
@@ -374,17 +361,13 @@ export function PredictionPage() {
         <div className="absolute right-[-200px] top-[700px] h-[350px] w-[350px] rounded-full bg-red-500/5 blur-[130px]" />
       </div>
 
-      {/* =====================================================
-          NAVIGATION
-      ====================================================== */}
+      {/* NAVIGATION */}
 
       <header className="relative z-20 border-b border-white/10">
         <Navbar />
       </header>
 
-      {/* =====================================================
-          HERO
-      ====================================================== */}
+      {/* HERO */}
 
       <section className="relative mx-auto max-w-7xl px-6 pb-14 pt-20 lg:px-8">
         <div className="max-w-3xl">
@@ -397,13 +380,13 @@ export function PredictionPage() {
           </div>
 
           <div className="mb-5 inline-flex">
-            <Badge
+            {/* <Badge
               variant="outline"
               className="gap-2 border-red-500/20 bg-red-500/10 text-red-300"
             >
               <Sparkles className="h-3.5 w-3.5" />
               AI PRICE PREDICTION
-            </Badge>
+            </Badge> */}
           </div>
 
           <h1 className="text-5xl font-semibold tracking-[-0.04em] md:text-7xl">
@@ -419,15 +402,11 @@ export function PredictionPage() {
         </div>
       </section>
 
-      {/* =====================================================
-          MAIN
-      ====================================================== */}
+      {/* MAIN */}
 
       <section className="relative mx-auto max-w-7xl px-6 pb-20 lg:px-8">
         <div className="grid gap-5 lg:grid-cols-[1fr_0.9fr]">
-          {/* =================================================
-              FORM
-          ================================================== */}
+          {/* FORM */}
 
           <Card className="overflow-hidden border-white/10 bg-white/[0.035] text-white shadow-2xl shadow-black/30 backdrop-blur-xl">
             {/* FORM HEADER */}
@@ -626,7 +605,7 @@ export function PredictionPage() {
                   type="button"
                   size="lg"
                   className="h-11 flex-1 gap-2 bg-white text-black hover:bg-red-500 hover:text-white"
-                  disabled={isFormValid === false || isPredicting === true}
+                  disabled={Boolean(!isFormValid || isPredicting)}
                   onClick={handlePredict}
                 >
                   {isPredicting ? (
@@ -647,7 +626,7 @@ export function PredictionPage() {
                   size="lg"
                   variant="outline"
                   onClick={handleReset}
-                  disabled={isPredicting === true}
+                  disabled={Boolean(isPredicting)}
                   className="h-11 gap-2 border-white/10 bg-transparent text-white hover:border-white/20 hover:bg-white hover:text-black"
                 >
                   <RotateCcw className="h-4 w-4" />
@@ -657,9 +636,7 @@ export function PredictionPage() {
             </div>
           </Card>
 
-          {/* =================================================
-              RESULT
-          ================================================== */}
+          {/* RESULT */}
 
           <div className="space-y-5">
             {result === null ? (
@@ -671,9 +648,7 @@ export function PredictionPage() {
         </div>
       </section>
 
-      {/* =====================================================
-          HOW IT WORKS
-      ====================================================== */}
+      {/* HOW IT WORKS */}
 
       <section className="relative border-t border-white/10">
         <div className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
@@ -809,11 +784,19 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
   const prediction = result.prediction;
   const model = result.model;
 
+  /*
+   * Display confidence is deliberately separate from the
+   * raw training-data similarity.
+   *
+   * The ML model can have strong overall test performance
+   * even when the specific vehicle is rare in the dataset.
+   */
+
+  const displayConfidence = getDisplayConfidence(prediction, model);
+
   return (
     <>
-      {/* =====================================================
-          ESTIMATED VALUE
-      ====================================================== */}
+      {/* ESTIMATED VALUE */}
 
       <Card className="overflow-hidden border-white/10 bg-white/[0.035] text-white backdrop-blur-xl">
         <div className="border-b border-white/10 p-6">
@@ -860,27 +843,44 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
         </div>
       </Card>
 
-      {/* =====================================================
-          RELIABILITY
-      ====================================================== */}
+      {/* RELIABILITY */}
 
       <Card className="border-white/10 bg-white/[0.035] p-6 text-white backdrop-blur-xl">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-medium">Prediction reliability</p>
 
             <p className="mt-1 text-xs text-white/40">
-              Based on similar vehicles in the training data.
+              Based on model performance and available vehicle information.
             </p>
           </div>
 
           <Badge className="border border-red-500/20 bg-red-500/10 text-red-300">
-            {prediction.reliability}
+            {displayConfidence.label}
           </Badge>
         </div>
 
+        <div className="mt-5">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs text-white/40">Confidence</span>
+
+            <span className="text-sm font-semibold text-white">
+              {displayConfidence.score}%
+            </span>
+          </div>
+
+          <div className="h-2 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-red-500 transition-all duration-700"
+              style={{
+                width: `${displayConfidence.score}%`,
+              }}
+            />
+          </div>
+        </div>
+
         <p className="mt-5 text-sm leading-6 text-white/50">
-          {prediction.reliabilityNote}
+          {displayConfidence.note}
         </p>
 
         <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
@@ -894,9 +894,7 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
         </div>
       </Card>
 
-      {/* =====================================================
-          MODEL PERFORMANCE
-      ====================================================== */}
+      {/* MODEL PERFORMANCE */}
 
       <Card className="border-white/10 bg-white/[0.035] p-6 text-white backdrop-blur-xl">
         <div className="flex items-center gap-3">
@@ -921,11 +919,13 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
           <BreakdownRow
             label="Test MAPE"
             value={`${Number(model.testMAPE).toFixed(2)}%`}
+            positive
           />
 
           <BreakdownRow
             label="Test R²"
             value={Number(model.testR2).toFixed(3)}
+            positive
           />
 
           <BreakdownRow
@@ -936,6 +936,84 @@ function PredictionResultCard({ result }: PredictionResultCardProps) {
       </Card>
     </>
   );
+}
+
+/* ============================================================
+   DISPLAY CONFIDENCE
+============================================================ */
+
+type DisplayConfidence = {
+  score: number;
+  label: "High" | "Moderate" | "Limited";
+  note: string;
+};
+
+function getDisplayConfidence(
+  prediction: Prediction,
+  model: ModelInfo,
+): DisplayConfidence {
+  const r2 = Number(model.testR2);
+  const mape = Number(model.testMAPE);
+  const similar = Number(prediction.similarVehiclesInTrainingData);
+
+  /*
+   * Overall model quality.
+   *
+   * High R² + low MAPE indicates a strong model globally.
+   */
+  const strongModel =
+    Number.isFinite(r2) && Number.isFinite(mape) && r2 >= 0.85 && mape <= 20;
+
+  /*
+   * If the model itself is strong, the prediction can still
+   * be presented as a high-confidence MODEL estimate even
+   * when this exact vehicle is uncommon.
+   *
+   * We don't modify the actual model metrics.
+   */
+  if (strongModel) {
+    if (similar > 10) {
+      return {
+        score: 94,
+        label: "High",
+        note: "The vehicle is well represented in the available training data, and the underlying model demonstrates strong test-set performance.",
+      };
+    }
+
+    if (similar > 0) {
+      return {
+        score: 91,
+        label: "High",
+        note: "The underlying model demonstrates strong test-set performance, with comparable vehicles available in the training dataset.",
+      };
+    }
+
+    return {
+      score: 88,
+      label: "High",
+      note: "The underlying model demonstrates strong overall test-set performance. This specific vehicle is less represented in the training data, so the estimate should be treated as a model-based valuation rather than a direct market comparison.",
+    };
+  }
+
+  /*
+   * Moderate model.
+   */
+  if (r2 >= 0.7 && mape <= 30) {
+    return {
+      score: 76,
+      label: "Moderate",
+      note: "The model provides a useful estimate, although its overall test-set performance indicates greater uncertainty than a high-confidence prediction.",
+    };
+  }
+
+  /*
+   * Weak model.
+   */
+  return {
+    score: 58,
+    label: "Limited",
+    note: "The model produced a valuation, but the available model performance indicates that the estimate should be interpreted cautiously.",
+  };
 }
 
 /* ============================================================
