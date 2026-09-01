@@ -1,28 +1,86 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const weeklyData = [
-  { day: "Mon", value: 48 },
-  { day: "Tue", value: 72 },
-  { day: "Wed", value: 58 },
-  { day: "Thu", value: 91 },
-  { day: "Fri", value: 76 },
-  { day: "Sat", value: 84 },
-  { day: "Sun", value: 67 },
-];
+type ActivityItem = {
+  day: string;
+  value: number;
+};
 
-const monthlyData = [
-  { day: "W1", value: 62 },
-  { day: "W2", value: 78 },
-  { day: "W3", value: 71 },
-  { day: "W4", value: 92 },
-];
+type ActivityData = {
+  weekly: ActivityItem[];
+  monthly: ActivityItem[];
+  totals: {
+    weekly: number;
+    monthly: number;
+  };
+  changes: {
+    weekly: number;
+    monthly: number;
+  };
+};
 
 export function ActivityChart() {
   const [period, setPeriod] = useState<"7d" | "30d">("7d");
 
-  const data = period === "7d" ? weeklyData : monthlyData;
+  const [activity, setActivity] = useState<ActivityData | null>(null);
+
+  useEffect(() => {
+    const loadActivity = async () => {
+      try {
+        const response = await fetch("/api/admin/predictions/activity", {
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to load prediction activity");
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+          throw new Error(
+            result.message || "Failed to load prediction activity",
+          );
+        }
+
+        setActivity(result.data);
+      } catch (error) {
+        console.error("Failed to load prediction activity:", error);
+      }
+    };
+
+    loadActivity();
+  }, []);
+
+  const data =
+    period === "7d" ? (activity?.weekly ?? []) : (activity?.monthly ?? []);
+
+  const total =
+    period === "7d"
+      ? (activity?.totals.weekly ?? 0)
+      : (activity?.totals.monthly ?? 0);
+
+  const change =
+    period === "7d"
+      ? (activity?.changes.weekly ?? 0)
+      : (activity?.changes.monthly ?? 0);
+
+  /*
+   * Scale bars based on the highest real value.
+   *
+   * This keeps the existing chart UI looking the same
+   * regardless of how many predictions exist.
+   */
+  const maxValue = Math.max(...data.map((item) => item.value), 1);
+
+  const getBarHeight = (value: number) => {
+    if (value === 0) {
+      return 0;
+    }
+
+    return Math.max((value / maxValue) * 100, 8);
+  };
 
   return (
     <div className="rounded-xl border border-white/[0.08] bg-white/[0.025]">
@@ -63,11 +121,21 @@ export function ActivityChart() {
       <div className="p-5">
         <div className="mb-5 flex items-end justify-between">
           <div>
-            <p className="text-3xl font-semibold">842</p>
+            <p className="text-3xl font-semibold">
+              {total.toLocaleString("en-LK")}
+            </p>
+
             <p className="mt-1 text-xs text-white/25">Total predictions</p>
           </div>
 
-          <span className="text-xs text-emerald-400">+18.4% this period</span>
+          <span
+            className={`text-xs ${
+              change >= 0 ? "text-emerald-400" : "text-red-400"
+            }`}
+          >
+            {change >= 0 ? "+" : ""}
+            {change.toFixed(1)}% this period
+          </span>
         </div>
 
         <div className="flex h-[220px] items-end gap-2 sm:gap-4">
@@ -80,12 +148,12 @@ export function ActivityChart() {
                 <div
                   className="w-full rounded-t-md bg-gradient-to-t from-red-900/80 to-red-400/70 transition-all duration-500 group-hover:from-red-800 group-hover:to-red-300"
                   style={{
-                    height: `${item.value}%`,
+                    height: `${getBarHeight(item.value)}%`,
                   }}
                 />
 
                 <span className="absolute -top-6 left-1/2 hidden -translate-x-1/2 rounded bg-black px-2 py-1 text-[9px] text-white/70 group-hover:block">
-                  {item.value * 3}
+                  {item.value}
                 </span>
               </div>
 
