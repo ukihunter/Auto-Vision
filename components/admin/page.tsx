@@ -59,7 +59,42 @@ export default function AdminDashboardPage() {
   };
 
   const [vehicleStats, setVehicleStats] = useState<VehicleStats | null>(null);
+  type PredictionStats = {
+    predictionCount: number;
+  };
 
+  const [predictionStats, setPredictionStats] =
+    useState<PredictionStats | null>(null);
+
+  useEffect(() => {
+    const loadPredictionStats = async () => {
+      try {
+        const response = await fetch("/api/admin/predictions/stats", {
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        console.log("Prediction stats response:", {
+          status: response.status,
+          ok: response.ok,
+          result,
+        });
+
+        if (!response.ok) {
+          throw new Error(
+            result.message || `Request failed with status ${response.status}`,
+          );
+        }
+
+        setPredictionStats(result.data);
+      } catch (error) {
+        console.error("Failed to load prediction statistics:", error);
+      }
+    };
+
+    loadPredictionStats();
+  }, []);
   useEffect(() => {
     const loadStats = async () => {
       try {
@@ -165,12 +200,13 @@ export default function AdminDashboardPage() {
             change=""
             icon={<CarFront className="h-5 w-5" />}
           />
-
           <StatCard
             label="Predictions"
-            value="842"
+            value={
+              predictionStats?.predictionCount.toLocaleString("en-LK") || "0"
+            }
             description="AI valuations generated"
-            change="+18.4%"
+            change=""
             icon={<BarChart3 className="h-5 w-5" />}
           />
 
