@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  ArrowDown,
-  ArrowRight,
-  Menu,
-  Play,
-  Plus,
-} from "lucide-react";
+import { ArrowDown, ArrowRight, Menu, Play, Plus } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
@@ -43,13 +37,9 @@ export default function Home() {
         ================================================================ */}
 
         <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-          <div
-            className="absolute left-1/2 top-[12%] h-[700px] w-[900px] -translate-x-1/2 rounded-full bg-[#7f1025]/20 blur-[160px]"
-          />
+          <div className="absolute left-1/2 top-[12%] h-[700px] w-[900px] -translate-x-1/2 rounded-full bg-[#7f1025]/20 blur-[160px]" />
 
-          <div
-            className="absolute bottom-[-20%] left-[-10%] h-[500px] w-[600px] rounded-full bg-[#3b0711]/30 blur-[150px]"
-          />
+          <div className="absolute bottom-[-20%] left-[-10%] h-[500px] w-[600px] rounded-full bg-[#3b0711]/30 blur-[150px]" />
 
           <div
             data-atmosphere
@@ -61,21 +51,13 @@ export default function Home() {
             NAVIGATION
         ================================================================ */}
 
-        <header
-          data-header
-          className="absolute left-0 right-0 top-0 z-50"
-        >
+        <header data-header className="absolute left-0 right-0 top-0 z-50">
           <div className="mx-auto flex h-24 max-w-[1600px] items-center justify-between px-6 md:px-10 lg:px-16">
             {/* Logo */}
 
-            <Link
-              href="/"
-              className="group flex items-center gap-3"
-            >
+            <Link href="/" className="group flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/[0.03] transition duration-500 group-hover:border-white/40">
-                <span className="text-sm font-black tracking-tighter">
-                  AV
-                </span>
+                <span className="text-sm font-black tracking-tighter">AV</span>
               </div>
 
               <span className="text-sm font-semibold tracking-[0.28em]">
@@ -121,10 +103,7 @@ export default function Home() {
               {user ? (
                 <div className="flex items-center gap-2">
                   <div className="flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2">
-                    <Link
-                      href="/"
-                      className="flex items-center gap-3"
-                    >
+                    <Link href="/" className="flex items-center gap-3">
                       <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-white/10">
                         {user.image ? (
                           <img
@@ -226,10 +205,7 @@ export default function Home() {
             HERO
         ================================================================ */}
 
-        <section
-          data-hero
-          className="relative min-h-screen overflow-hidden"
-        >
+        <section data-hero className="relative min-h-screen overflow-hidden">
           {/* Huge title */}
 
           <div className="pointer-events-none absolute inset-x-0 top-[19%] z-0 flex justify-center overflow-visible">
@@ -250,10 +226,7 @@ export default function Home() {
             <div className="grid items-center lg:grid-cols-[0.7fr_1.8fr_0.7fr]">
               {/* Left information */}
 
-              <div
-                data-hero-info
-                className="hidden lg:block"
-              >
+              <div data-hero-info className="hidden lg:block">
                 <div className="max-w-[220px]">
                   <p className="mb-4 text-[10px] uppercase tracking-[0.3em] text-white/35">
                     AI Vehicle Intelligence
@@ -346,15 +319,12 @@ export default function Home() {
             {/* Hero bottom */}
 
             <div
-  data-hero-bottom
-  className="absolute bottom-8 left-6 right-6 flex items-end justify-between md:left-10 md:right-10 lg:left-16 lg:right-16"
->
+              data-hero-bottom
+              className="absolute bottom-8 left-6 right-6 flex items-end justify-between md:left-10 md:right-10 lg:left-16 lg:right-16"
+            >
               <div className="hidden items-center gap-3 md:flex">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15">
-                  <Play
-                    size={13}
-                    fill="currentColor"
-                  />
+                  <Play size={13} fill="currentColor" />
                 </div>
 
                 <span className="text-[9px] uppercase tracking-[0.25em] text-white/40">
@@ -397,9 +367,7 @@ export default function Home() {
                 >
                   One vehicle.
                   <br />
-                  <span className="text-white/30">
-                    Complete intelligence.
-                  </span>
+                  <span className="text-white/30">Complete intelligence.</span>
                 </h2>
               </div>
 
@@ -409,8 +377,8 @@ export default function Home() {
                   className="max-w-xl text-base leading-7 text-white/45 md:text-lg"
                 >
                   Auto-Vision combines vehicle data, machine learning,
-                  conversational AI and computer vision to help you make
-                  smarter vehicle decisions.
+                  conversational AI and computer vision to help you make smarter
+                  vehicle decisions.
                 </p>
               </div>
             </div>
@@ -477,9 +445,7 @@ export default function Home() {
               >
                 Know what
                 <br />
-                <span className="text-white/30">
-                  it&apos;s really worth.
-                </span>
+                <span className="text-white/30">it&apos;s really worth.</span>
               </h2>
             </div>
 
@@ -495,9 +461,7 @@ export default function Home() {
                 <div className="relative">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-white/35">
-                        Toyota Prius
-                      </p>
+                      <p className="text-xs text-white/35">Toyota Prius</p>
 
                       <p className="mt-1 text-sm text-white/60">
                         2022 · Hybrid · Automatic
@@ -533,45 +497,31 @@ export default function Home() {
 
                   {/* Chart */}
 
-                  <div
-                    data-chart
-                    className="mt-16 h-40"
-                  >
+                  <div data-chart className="mt-16 h-40">
                     <div className="flex h-full items-end gap-2">
-                      {[
-                        25,
-                        35,
-                        31,
-                        48,
-                        43,
-                        59,
-                        54,
-                        68,
-                        62,
-                        77,
-                        70,
-                        91,
-                      ].map((height, index) => (
-                        <div
-                          key={index}
-                          data-chart-bar
-                          className="relative flex-1"
-                          style={{
-                            height: `${height}%`,
-                          }}
-                        >
+                      {[25, 35, 31, 48, 43, 59, 54, 68, 62, 77, 70, 91].map(
+                        (height, index) => (
                           <div
-                            className={`absolute bottom-0 left-0 right-0 rounded-t-sm ${
-                              index === 11
-                                ? "bg-[#d42b4e]"
-                                : "bg-white/[0.08]"
-                            }`}
+                            key={index}
+                            data-chart-bar
+                            className="relative flex-1"
                             style={{
-                              height: "100%",
+                              height: `${height}%`,
                             }}
-                          />
-                        </div>
-                      ))}
+                          >
+                            <div
+                              className={`absolute bottom-0 left-0 right-0 rounded-t-sm ${
+                                index === 11
+                                  ? "bg-[#d42b4e]"
+                                  : "bg-white/[0.08]"
+                              }`}
+                              style={{
+                                height: "100%",
+                              }}
+                            />
+                          </div>
+                        ),
+                      )}
                     </div>
                   </div>
 
@@ -601,9 +551,7 @@ export default function Home() {
                   <div className="mt-12">
                     <p className="text-7xl font-medium tracking-[-0.06em]">
                       91
-                      <span className="text-[#d42b4e]">
-                        %
-                      </span>
+                      <span className="text-[#d42b4e]">%</span>
                     </p>
 
                     <div className="mt-7 h-1 overflow-hidden rounded-full bg-white/10">
@@ -629,25 +577,13 @@ export default function Home() {
                   </p>
 
                   <div className="mt-7 space-y-5">
-                    <Factor
-                      name="Vehicle age"
-                      value="+12%"
-                    />
+                    <Factor name="Vehicle age" value="+12%" />
 
-                    <Factor
-                      name="Mileage"
-                      value="-5%"
-                    />
+                    <Factor name="Mileage" value="-5%" />
 
-                    <Factor
-                      name="Brand demand"
-                      value="+8%"
-                    />
+                    <Factor name="Brand demand" value="+8%" />
 
-                    <Factor
-                      name="Condition"
-                      value="+6%"
-                    />
+                    <Factor name="Condition" value="+6%" />
                   </div>
                 </div>
               </div>
@@ -680,18 +616,16 @@ export default function Home() {
                 >
                   See what
                   <br />
-                  <span className="text-white/30">
-                    others miss.
-                  </span>
+                  <span className="text-white/30">others miss.</span>
                 </h2>
 
                 <p
                   data-inspection-copy
                   className="mt-8 max-w-md text-base leading-7 text-white/40"
                 >
-                  Upload up to five vehicle photos. Auto-Vision analyzes
-                  visible exterior damage including dents, scratches, cracks
-                  and paint damage.
+                  Upload up to five vehicle photos. Auto-Vision analyzes visible
+                  exterior damage including dents, scratches, cracks and paint
+                  damage.
                 </p>
 
                 <Link href="/inspection">
@@ -757,9 +691,7 @@ export default function Home() {
                       Condition
                     </p>
 
-                    <p className="mt-1 text-3xl font-medium">
-                      87/100
-                    </p>
+                    <p className="mt-1 text-3xl font-medium">87/100</p>
                   </div>
                 </div>
               </div>
@@ -791,9 +723,7 @@ export default function Home() {
               >
                 Ask your
                 <br />
-                <span className="text-white/30">
-                  car expert.
-                </span>
+                <span className="text-white/30">car expert.</span>
               </h2>
             </div>
 
@@ -806,9 +736,7 @@ export default function Home() {
               >
                 <div className="flex items-center justify-between border-b border-white/10 pb-6">
                   <div>
-                    <p className="text-sm font-medium">
-                      Auto-Vision AI
-                    </p>
+                    <p className="text-sm font-medium">Auto-Vision AI</p>
 
                     <p className="mt-1 text-xs text-white/30">
                       Vehicle intelligence assistant
@@ -834,9 +762,9 @@ export default function Home() {
                     </p>
 
                     <p className="text-sm leading-6 text-white/55">
-                      I found six vehicles matching your requirements. These
-                      are the strongest matches based on price, condition and
-                      market value.
+                      I found six vehicles matching your requirements. These are
+                      the strongest matches based on price, condition and market
+                      value.
                     </p>
 
                     <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-4">
@@ -844,9 +772,7 @@ export default function Home() {
                         <div className="h-16 w-24 rounded-xl bg-gradient-to-br from-[#370914] to-[#a31b3c]" />
 
                         <div className="flex-1">
-                          <p className="text-sm">
-                            Toyota Prius
-                          </p>
+                          <p className="text-sm">Toyota Prius</p>
 
                           <p className="mt-1 text-xs text-white/30">
                             2022 · Hybrid · 45,000 km
@@ -854,9 +780,7 @@ export default function Home() {
                         </div>
 
                         <div className="text-right">
-                          <p className="text-sm">
-                            Rs. 12.4M
-                          </p>
+                          <p className="text-sm">Rs. 12.4M</p>
 
                           <p className="mt-1 text-[9px] text-[#d42b4e]">
                             94% MATCH
@@ -884,10 +808,7 @@ export default function Home() {
 
               {/* Capabilities */}
 
-              <div
-                data-feature-grid
-                className="grid gap-6 sm:grid-cols-2"
-              >
+              <div data-feature-grid className="grid gap-6 sm:grid-cols-2">
                 <FeatureTile
                   number="01"
                   title="SEARCH"
@@ -941,9 +862,7 @@ export default function Home() {
                 >
                   Explore the
                   <br />
-                  <span className="text-white/30">
-                    intelligent market.
-                  </span>
+                  <span className="text-white/30">intelligent market.</span>
                 </h2>
               </div>
 
@@ -963,6 +882,7 @@ export default function Home() {
               <VehicleCard
                 brand="Toyota"
                 model="Prius"
+                image="prius.png"
                 year="2022"
                 price="Rs. 12.4M"
                 score="94"
@@ -973,6 +893,7 @@ export default function Home() {
                 brand="Honda"
                 model="Vezel"
                 year="2021"
+                image="vezel.png"
                 price="Rs. 13.2M"
                 score="91"
               />
@@ -981,6 +902,7 @@ export default function Home() {
                 brand="BMW"
                 model="320i"
                 year="2020"
+                image="320i.png"
                 price="Rs. 18.5M"
                 score="88"
               />
@@ -1015,17 +937,15 @@ export default function Home() {
             >
               Make smarter
               <br />
-              <span className="text-white/30">
-                vehicle decisions.
-              </span>
+              <span className="text-white/30">vehicle decisions.</span>
             </h2>
 
             <p
               data-final-copy
               className="mx-auto mt-10 max-w-xl text-base leading-7 text-white/40"
             >
-              Discover the vehicle. Understand the data. Analyze the
-              condition. Predict the value. Make the right decision.
+              Discover the vehicle. Understand the data. Analyze the condition.
+              Predict the value. Make the right decision.
             </p>
 
             <div
@@ -1082,13 +1002,9 @@ function IntelligenceCard({
       </div>
 
       <div className="mt-20">
-        <p className="text-sm font-medium tracking-[0.15em]">
-          {title}
-        </p>
+        <p className="text-sm font-medium tracking-[0.15em]">{title}</p>
 
-        <p className="mt-4 text-xs leading-6 text-white/35">
-          {description}
-        </p>
+        <p className="mt-4 text-xs leading-6 text-white/35">{description}</p>
       </div>
     </div>
   );
@@ -1098,22 +1014,12 @@ function IntelligenceCard({
    FACTOR
 ============================================================================= */
 
-function Factor({
-  name,
-  value,
-}: {
-  name: string;
-  value: string;
-}) {
+function Factor({ name, value }: { name: string; value: string }) {
   return (
     <div className="flex items-center justify-between border-b border-white/[0.07] pb-4">
-      <span className="text-xs text-white/40">
-        {name}
-      </span>
+      <span className="text-xs text-white/40">{name}</span>
 
-      <span className="text-xs text-white/70">
-        {value}
-      </span>
+      <span className="text-xs text-white/70">{value}</span>
     </div>
   );
 }
@@ -1132,21 +1038,14 @@ function DetectionBox({
   issue: string;
 }) {
   return (
-    <div
-      data-detection-box
-      className={`absolute ${className}`}
-    >
+    <div data-detection-box className={`absolute ${className}`}>
       <div className="relative h-16 w-24 border border-[#e33b5b]">
         <div className="absolute -top-5 left-0 whitespace-nowrap">
-          <p className="text-[7px] tracking-[0.18em] text-[#e33b5b]">
-            {label}
-          </p>
+          <p className="text-[7px] tracking-[0.18em] text-[#e33b5b]">{label}</p>
         </div>
 
         <div className="absolute -bottom-5 left-0 whitespace-nowrap">
-          <p className="text-[7px] tracking-[0.18em] text-white/50">
-            {issue}
-          </p>
+          <p className="text-[7px] tracking-[0.18em] text-white/50">{issue}</p>
         </div>
 
         <span className="absolute -left-1 -top-1 h-2 w-2 border-l border-t border-[#e33b5b]" />
@@ -1177,13 +1076,9 @@ function FeatureTile({
         {number}
       </span>
 
-      <h3 className="mt-16 text-sm font-medium tracking-[0.18em]">
-        {title}
-      </h3>
+      <h3 className="mt-16 text-sm font-medium tracking-[0.18em]">{title}</h3>
 
-      <p className="mt-4 text-xs leading-6 text-white/35">
-        {description}
-      </p>
+      <p className="mt-4 text-xs leading-6 text-white/35">{description}</p>
     </div>
   );
 }
@@ -1196,12 +1091,14 @@ function VehicleCard({
   brand,
   model,
   year,
+  image,
   price,
   score,
   featured = false,
 }: {
   brand: string;
   model: string;
+  image?: string;
   year: string;
   price: string;
   score: string;
@@ -1213,10 +1110,26 @@ function VehicleCard({
       className="group overflow-hidden rounded-3xl border border-white/10 bg-[#090909] transition duration-500 hover:-translate-y-1 hover:border-[#a51a3b]/50"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-[#0d0d0d]">
+        {/* Background glow */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(150,15,45,0.2),transparent_65%)]" />
 
-        <div className="absolute left-[15%] right-[15%] top-[35%] h-[25%] rounded-[50%] bg-gradient-to-r from-[#25060d] via-[#a51b3a] to-[#25060d] opacity-80 blur-sm transition duration-700 group-hover:scale-110" />
+        {/* Vehicle Image */}
+        {image ? (
+          <img
+            src={image}
+            alt={`${brand} ${model}`}
+            className="absolute inset-0 h-auto w-auto object-cover transition duration-700 group-hover:scale-105"
+          />
+        ) : (
+          <div className="absolute left-[15%] right-[15%] top-[35%] h-[25%] rounded-[50%] bg-gradient-to-r from-[#25060d] via-[#a51b3a] to-[#25060d] opacity-80 blur-sm transition duration-700 group-hover:scale-110" />
+        )}
 
+        {/* Image overlay */}
+        {image && (
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/10" />
+        )}
+
+        {/* Featured */}
         <div className="absolute left-5 top-5">
           {featured && (
             <span className="rounded-full border border-[#d42b4e]/30 bg-[#7c0d29]/30 px-3 py-1.5 text-[8px] uppercase tracking-[0.2em] text-[#e56a83] backdrop-blur-md">
@@ -1225,6 +1138,7 @@ function VehicleCard({
           )}
         </div>
 
+        {/* Plus */}
         <div className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/30 text-white/50 backdrop-blur-md">
           +
         </div>
@@ -1237,9 +1151,7 @@ function VehicleCard({
               {brand}
             </p>
 
-            <h3 className="mt-1 text-xl tracking-tight">
-              {model}
-            </h3>
+            <h3 className="mt-1 text-xl tracking-tight">{model}</h3>
           </div>
 
           <div className="text-right">
@@ -1247,9 +1159,7 @@ function VehicleCard({
               AI match
             </p>
 
-            <p className="mt-1 text-sm text-[#d42b4e]">
-              {score}%
-            </p>
+            <p className="mt-1 text-sm text-[#d42b4e]">{score}%</p>
           </div>
         </div>
 
@@ -1259,9 +1169,7 @@ function VehicleCard({
               Year
             </p>
 
-            <p className="mt-1 text-xs text-white/60">
-              {year}
-            </p>
+            <p className="mt-1 text-xs text-white/60">{year}</p>
           </div>
 
           <div className="text-right">
@@ -1269,9 +1177,7 @@ function VehicleCard({
               Market value
             </p>
 
-            <p className="mt-1 text-sm">
-              {price}
-            </p>
+            <p className="mt-1 text-sm">{price}</p>
           </div>
         </div>
       </div>
