@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+
 import Link from "next/link";
 
 import {
@@ -9,6 +10,8 @@ import {
   BarChart3,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CircleAlert,
   Clock3,
   Gauge,
@@ -20,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
+
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -33,7 +37,6 @@ import { Separator } from "@/components/ui/separator";
 type Prediction = {
   id: string;
   userId: string;
-
   brand: string;
   model: string;
   year: number;
@@ -42,30 +45,21 @@ type Prediction = {
   transmission: string;
   engineCapacity: number;
   condition: string;
-
   price: number;
   priceMillions: number;
-
   minPrice: number;
   maxPrice: number;
-
   minPriceMillions: number;
   maxPriceMillions: number;
-
   reliability: string;
   reliabilityNote: string;
-
   similarVehiclesInTrainingData: number;
-
   intervalBasis: string | null;
   intervalHalfWidthPercent: number;
-
   modelName: string;
   modelType: string;
-
   testMAPE: number;
   testR2: number;
-
   createdAt: string;
 };
 
@@ -78,6 +72,12 @@ type ReliabilityFilter = "All" | "High" | "Medium" | "Low";
 ============================================================ */
 
 const reliabilityOptions = ["All", "High", "Medium", "Low"];
+
+const ITEMS_PER_PAGE = 5;
+
+/* ============================================================
+   HELPERS
+============================================================ */
 
 const formatPrice = (price: number) => {
   if (!Number.isFinite(price)) return "Rs. 0";
@@ -149,6 +149,7 @@ const getR2Percentage = (r2: number) => {
    * If your Python model already returns a percentage,
    * values > 1 are handled as percentages.
    */
+
   if (r2 <= 1) {
     return Math.max(0, Math.min(100, r2 * 100));
   }
@@ -180,6 +181,12 @@ export default function PredictionAccuracyPage() {
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState<string | null>(null);
+
+  /* ==========================================================
+     PAGINATION
+  ========================================================== */
+
+  const [currentPage, setCurrentPage] = useState(1);
 
   /* ==========================================================
      FETCH DATABASE PREDICTIONS
@@ -347,6 +354,26 @@ export default function PredictionAccuracyPage() {
 
     return result;
   }, [predictions, search, reliability, sort]);
+
+  /* ==========================================================
+     PAGINATION
+  ========================================================== */
+
+  const totalPages = Math.ceil(filteredPredictions.length / ITEMS_PER_PAGE);
+
+  const paginatedPredictions = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+
+    return filteredPredictions.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredPredictions, currentPage]);
+
+  /* ==========================================================
+     RESET PAGINATION WHEN FILTERS CHANGE
+  ========================================================== */
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, reliability, sort]);
 
   /* ==========================================================
      CLEAR FILTERS
@@ -784,7 +811,7 @@ export default function PredictionAccuracyPage() {
                     </thead>
 
                     <tbody>
-                      {filteredPredictions.map((prediction) => (
+                      {paginatedPredictions.map((prediction) => (
                         <PredictionRow
                           key={prediction.id}
                           prediction={prediction}
@@ -801,7 +828,7 @@ export default function PredictionAccuracyPage() {
 
               {!loading && filteredPredictions.length > 0 && (
                 <div className="divide-y divide-white/10 lg:hidden">
-                  {filteredPredictions.map((prediction) => (
+                  {paginatedPredictions.map((prediction) => (
                     <PredictionMobileCard
                       key={prediction.id}
                       prediction={prediction}
@@ -837,20 +864,94 @@ export default function PredictionAccuracyPage() {
               )}
 
               {/* ==============================================
-                  FOOTER
+                  PAGINATION FOOTER
               ============================================== */}
 
               {!loading && filteredPredictions.length > 0 && (
-                <div className="border-t border-white/10 px-5 py-4">
+                <div className="flex flex-col gap-4 border-t border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  {/* Record count */}
+
                   <p className="text-xs text-white/30">
                     Showing{" "}
                     <span className="text-white/60">
-                      {filteredPredictions.length}
+                      {(currentPage - 1) * ITEMS_PER_PAGE + 1}
+                      {"–"}
+                      {Math.min(
+                        currentPage * ITEMS_PER_PAGE,
+                        filteredPredictions.length,
+                      )}
                     </span>{" "}
                     of{" "}
-                    <span className="text-white/60">{predictions.length}</span>{" "}
+                    <span className="text-white/60">
+                      {filteredPredictions.length}
+                    </span>{" "}
                     prediction records
                   </p>
+
+                  {/* Pagination */}
+
+                  {totalPages > 1 && (
+                    <div className="flex items-center gap-2">
+                      {/* Previous */}
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() =>
+                          setCurrentPage((page) => Math.max(1, page - 1))
+                        }
+                        disabled={currentPage === 1}
+                        className="h-8 w-8 border-white/10 bg-black/40 text-white hover:bg-white/10 disabled:pointer-events-none disabled:opacity-30"
+                        aria-label="Previous page"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </Button>
+
+                      {/* Page numbers */}
+
+                      <div className="flex items-center gap-1">
+                        {Array.from(
+                          { length: totalPages },
+                          (_, index) => index + 1,
+                        ).map((page) => (
+                          <button
+                            key={page}
+                            type="button"
+                            onClick={() => setCurrentPage(page)}
+                            aria-current={
+                              currentPage === page ? "page" : undefined
+                            }
+                            className={`flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-xs transition ${
+                              currentPage === page
+                                ? "bg-red-500 text-white"
+                                : "text-white/30 hover:bg-white/[0.05] hover:text-white"
+                            }`}
+                          >
+                            {page}
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Next */}
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() =>
+                          setCurrentPage((page) =>
+                            Math.min(totalPages, page + 1),
+                          )
+                        }
+                        disabled={currentPage === totalPages}
+                        className="h-8 w-8 border-white/10 bg-black/40 text-white hover:bg-white/10 disabled:pointer-events-none disabled:opacity-30"
+                        aria-label="Next page"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </Card>

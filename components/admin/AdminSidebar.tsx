@@ -62,11 +62,11 @@ const secondaryNavigation = [
     href: "/admin/users",
     icon: Users,
   },
-  {
-    label: "Settings",
-    href: "/admin/settings",
-    icon: Settings,
-  },
+  // {
+  //   label: "Settings",
+  //   href: "/admin/settings",
+  //   icon: Settings,
+  // },
 ];
 const handleLogout = async () => {
   await signOut({
