@@ -27,10 +27,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "../layout/footer";
 
-/* ============================================================
-   TYPES
-============================================================ */
-
 type MessageRole = "user" | "assistant";
 
 type ChatMessage = {
@@ -52,16 +48,8 @@ type ApiResponse = {
   error?: unknown;
 };
 
-/* ============================================================
-   CONSTANTS
-============================================================ */
-
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_HISTORY_MESSAGES = 10;
-
-/* ============================================================
-   HELPERS
-============================================================ */
 
 function createMessageId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -71,22 +59,14 @@ function createMessageId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
-/* ============================================================
-   INITIAL MESSAGE
-============================================================ */
-
 const initialMessages: ChatMessage[] = [
   {
     id: "welcome",
     role: "assistant",
     content:
-      "Hello. I'm Auto-Vision AI. I can help you understand vehicles, compare models, estimate ownership considerations, explain inspection results, and answer questions about vehicle pricing.",
+      "Hello. I'm Auto-Vision AI. I can help you understand vehicles, compare models, estimate ownership considerations, explain inspection results, and answer questions about vehicle pricing. You can chat with me in Sinhala or English.",
   },
 ];
-
-/* ============================================================
-   SUGGESTIONS
-============================================================ */
 
 const suggestions = [
   {
@@ -114,10 +94,6 @@ const suggestions = [
   },
 ];
 
-/* ============================================================
-   PAGE
-============================================================ */
-
 export function AIAssistantPage() {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
 
@@ -134,10 +110,6 @@ export function AIAssistantPage() {
     trimmedInput.length <= MAX_MESSAGE_LENGTH &&
     !isThinking;
 
-  /* ==========================================================
-     AUTO SCROLL CHAT
-  ========================================================== */
-
   useEffect(() => {
     const container = messagesContainerRef.current;
 
@@ -152,10 +124,6 @@ export function AIAssistantPage() {
       });
     });
   }, [messages, isThinking]);
-
-  /* ==========================================================
-     SEND MESSAGE
-  ========================================================== */
 
   async function handleSend(event?: FormEvent<HTMLFormElement>): Promise<void> {
     event?.preventDefault();
@@ -176,12 +144,6 @@ export function AIAssistantPage() {
       content: message,
     };
 
-    /*
-     * Include the current user message in the API history.
-     *
-     * Only send the latest messages to avoid unnecessarily
-     * large requests.
-     */
     const conversation: ApiMessage[] = [...messages, userMessage]
       .slice(-MAX_HISTORY_MESSAGES)
       .map((item) => ({
@@ -189,9 +151,6 @@ export function AIAssistantPage() {
         content: item.content,
       }));
 
-    /*
-     * Immediately display the user's message.
-     */
     setMessages((current) => [...current, userMessage]);
     setInput("");
     setIsThinking(true);
@@ -233,9 +192,6 @@ export function AIAssistantPage() {
         throw new Error("Invalid AI response.");
       }
 
-      /*
-       * Store the conversation ID returned by the API.
-       */
       if (
         typeof data.conversationId === "string" &&
         data.conversationId.length > 0
@@ -268,10 +224,6 @@ export function AIAssistantPage() {
     }
   }
 
-  /* ==========================================================
-     SUGGESTION
-  ========================================================== */
-
   function handleSuggestion(prompt: string): void {
     if (isThinking) {
       return;
@@ -279,10 +231,6 @@ export function AIAssistantPage() {
 
     setInput(prompt);
   }
-
-  /* ==========================================================
-     RESET
-  ========================================================== */
 
   function handleReset(): void {
     if (isThinking) {
@@ -294,16 +242,7 @@ export function AIAssistantPage() {
     setConversationId(null);
   }
 
-  /* ==========================================================
-     ENTER KEY
-  ========================================================== */
-
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
-    /*
-     * Enter sends.
-     *
-     * Shift + Enter creates a new line.
-     */
     if (event.key !== "Enter" || event.shiftKey) {
       return;
     }
@@ -314,10 +253,6 @@ export function AIAssistantPage() {
       void handleSend();
     }
   }
-
-  /* ==========================================================
-     RENDER
-  ========================================================== */
 
   return (
     <main className="min-h-screen bg-[#050505] text-white">
@@ -408,31 +343,24 @@ export function AIAssistantPage() {
               </Button>
             </div>
 
-            {/* ==================================================
-                MESSAGES
-
-                ONLY FIX:
-                Fixed chat message area + internal scrollbar.
-            ================================================== */}
-
             <div
               ref={messagesContainerRef}
               className="
-    min-h-0
-    flex-1
-    space-y-7
-    overflow-y-auto
-    overscroll-contain
-    scroll-smooth
-    p-5
-    sm:p-6
-    [&::-webkit-scrollbar]:w-2
-    [&::-webkit-scrollbar-track]:bg-white/[0.02]
-    [&::-webkit-scrollbar-thumb]:rounded-full
-    [&::-webkit-scrollbar-thumb]:bg-white/20
-    hover:[&::-webkit-scrollbar-thumb]:bg-white/30
-    [scrollbar-color:rgba(255,255,255,0.2)_rgba(255,255,255,0.02)]
-    [scrollbar-width:thin]
+                min-h-0
+                flex-1
+                space-y-7
+                overflow-y-auto
+                overscroll-contain
+                scroll-smooth
+                p-5
+                sm:p-6
+                [&::-webkit-scrollbar]:w-2
+                [&::-webkit-scrollbar-track]:bg-white/[0.02]
+                [&::-webkit-scrollbar-thumb]:rounded-full
+                [&::-webkit-scrollbar-thumb]:bg-white/20
+                hover:[&::-webkit-scrollbar-thumb]:bg-white/30
+                [scrollbar-color:rgba(255,255,255,0.2)_rgba(255,255,255,0.02)]
+                [scrollbar-width:thin]
   "
               aria-live="polite"
               aria-label="AI conversation"
@@ -443,10 +371,6 @@ export function AIAssistantPage() {
 
               {isThinking && <ThinkingMessage />}
             </div>
-
-            {/* ==================================================
-                COMPOSER
-            ================================================== */}
 
             <div className="border-t border-white/10 p-4 sm:p-5">
               <form onSubmit={handleSend}>
@@ -498,10 +422,6 @@ export function AIAssistantPage() {
               </form>
             </div>
           </Card>
-
-          {/* ==================================================
-              SIDEBAR
-          ================================================== */}
 
           <aside className="space-y-5">
             {/* Suggestions */}
@@ -623,10 +543,6 @@ export function AIAssistantPage() {
         </div>
       </section>
 
-      {/* ======================================================
-          HOW IT WORKS
-      ====================================================== */}
-
       <section className="relative border-t border-white/10">
         <div className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
           <div className="mb-10">
@@ -677,10 +593,6 @@ export function AIAssistantPage() {
     </main>
   );
 }
-
-/* ============================================================
-   CHAT MESSAGE
-============================================================ */
 
 function ChatMessageItem({ message }: { message: ChatMessage }) {
   const isUser = message.role === "user";
@@ -734,10 +646,6 @@ function ChatMessageItem({ message }: { message: ChatMessage }) {
   );
 }
 
-/* ============================================================
-   THINKING MESSAGE
-============================================================ */
-
 function ThinkingMessage() {
   return (
     <div className="flex gap-3">
@@ -764,10 +672,6 @@ function ThinkingMessage() {
   );
 }
 
-/* ============================================================
-   CAPABILITY
-============================================================ */
-
 function Capability({
   icon,
   title,
@@ -793,10 +697,6 @@ function Capability({
     </div>
   );
 }
-
-/* ============================================================
-   PROCESS CARD
-============================================================ */
 
 type ProcessCardProps = {
   number: string;
