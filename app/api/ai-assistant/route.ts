@@ -127,7 +127,79 @@ export async function POST(request: NextRequest) {
     // Ask Gemini
     // ---------------------------------------------------------
 
-    const result = await askVehicleAI(message, messages);
+    // ---------------------------------------------------------
+    // Ask Gemini — handle temporary failures gracefully
+    // ---------------------------------------------------------
+
+    let result;
+
+    try {
+      result = await askVehicleAI(message, messages);
+    } catch (error: unknown) {
+      const apiError = error as {
+        status?: number;
+        statusCode?: number;
+        message?: string;
+      };
+
+      const errorMessage = apiError?.message ?? "";
+
+      const isTemporaryError =
+        apiError?.status === 503 ||
+        apiError?.statusCode === 503 ||
+        apiError?.status === 429 ||
+        apiError?.statusCode === 429 ||
+        /"code"\s*:\s*(503|429)/.test(errorMessage) ||
+        /high demand|UNAVAILABLE|RESOURCE_EXHAUSTED/i.test(errorMessage);
+
+      if (!isTemporaryError) {
+        throw error;
+      }
+
+      console.warn(
+        "Gemini temporarily unavailable. Returning a friendly chat message.",
+      );
+
+      const friendlyMessage =
+        "Sorry, the model is overloaded. Please try again in a few minutes";
+
+      const responseTime = Date.now() - startedAt;
+
+      // Save the friendly response as a normal assistant message.
+      const assistantMessage = await prisma.aIMessage.create({
+        data: {
+          conversationId: conversation.id,
+          role: AIMessageRole.assistant,
+          content: friendlyMessage,
+          responseTime,
+        },
+      });
+
+      // Update the conversation timestamp and title.
+      await prisma.aIConversation.update({
+        where: {
+          id: conversation.id,
+        },
+        data: {
+          updatedAt: new Date(),
+          ...(conversation.title
+            ? {}
+            : {
+                title:
+                  message.length > 60 ? `${message.slice(0, 57)}...` : message,
+              }),
+        },
+      });
+
+      // Return HTTP 200 instead of HTTP 500.
+      return NextResponse.json({
+        conversationId: conversation.id,
+        message: friendlyMessage,
+        responseTime,
+        messageId: assistantMessage.id,
+        temporary: true,
+      });
+    }
 
     if (
       !result ||

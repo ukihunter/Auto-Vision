@@ -3,7 +3,7 @@
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 
 import { useEffect, useRef, useState } from "react";
-
+import ReactMarkdown from "react-markdown";
 import {
   ArrowRight,
   Bot,
@@ -615,7 +615,16 @@ function ChatMessageItem({ message }: { message: ChatMessage }) {
               : "rounded-2xl rounded-tl-md border border-white/10 bg-white/[0.045] px-4 py-3 text-sm leading-6 text-white/80"
           }
         >
-          <p className="whitespace-pre-wrap break-words">{message.content}</p>
+          <div
+            className="whitespace-pre-wrap break-words prose prose-sm dark:prose-invert max-w-none
+    prose-p:my-2
+    prose-ul:my-2 prose-ul:pl-5
+    prose-ol:my-2 prose-ol:pl-5
+    prose-li:my-1
+    prose-strong:font-semibold"
+          >
+            <ReactMarkdown>{message.content}</ReactMarkdown>
+          </div>
         </div>
 
         <div

@@ -36,6 +36,40 @@ export type VehicleAIConversationMessage = {
   content: string;
 };
 
+async function generateWithRetry(
+  request: Parameters<typeof ai.models.generateContent>[0],
+) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await ai.models.generateContent(request);
+    } catch (error) {
+      const e = error as {
+        status?: number;
+        statusCode?: number;
+        message?: string;
+      };
+
+      const status = e.status ?? e.statusCode;
+      const message = e.message ?? "";
+
+      const temporary =
+        status === 429 ||
+        status === 503 ||
+        /"code"\s*:\s*(429|503)/.test(message) ||
+        /UNAVAILABLE|RESOURCE_EXHAUSTED|high demand/i.test(message);
+
+      if (!temporary || attempt === 2) {
+        throw error;
+      }
+
+      // Short backoff: 1 second, then 2 seconds.
+      await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+    }
+  }
+
+  throw new Error("Gemini temporarily unavailable");
+}
+
 const OFF_TOPIC_RESPONSE =
   "I’m Auto-Vision AI, so I can only help with vehicle-related questions. Try asking me about a car, motorcycle, vehicle problem, maintenance issue, pricing, inspection, specifications, or buying decision.";
 
@@ -199,6 +233,36 @@ accuracy must be an integer between 0 and 100.
 Do not use Markdown code fences.
 
 Do not add explanations outside the JSON.
+
+
+LANGUAGE RULE — VERY IMPORTANT:
+
+- Always answer in the same language used in the user's latest message.
+- If the user asks in Sinhala, answer entirely in natural Sinhala.
+- If the user asks in English, answer in English.
+- Support Sinhala, English, and Singlish (Sinhala written using English letters).
+- If the user writes in Singlish, respond in natural Sinhala unless they clearly prefer English.
+- Keep technical vehicle terms in English when that makes the Sinhala answer easier to understand.
+- Do not translate the user's question into English and answer only in English.
+- This rule applies to every answer, including follow-up questions and safety advice.
+- If the conversation history uses a different language, prioritize the language of the latest user message.
+
+FORMATTING RULE — VERY IMPORTANT:
+
+- Format every answer for easy reading in a chat interface.
+- Use Markdown formatting.
+- Start with a short introductory sentence when appropriate.
+- When listing multiple causes, recommendations, steps, or options, put each item on a separate line using a Markdown bullet list.
+- Never put an entire numbered or bulleted list into one paragraph.
+- Use a blank line between paragraphs and sections.
+- Use short headings with **bold text** when an answer has multiple sections.
+- Bold important technical terms when helpful.
+- Explain technical terms briefly in Sinhala when appropriate.
+- Keep paragraphs short, ideally 1–3 sentences.
+- End with a practical recommendation or a relevant follow-up question when useful.
+- Do not use literal "\n" characters to represent line breaks. Use actual line breaks in the answer string.
+- Apply these formatting rules in every supported language.
+
 `.trim();
 
 export async function askVehicleAI(
@@ -232,7 +296,7 @@ export async function askVehicleAI(
       ],
     }));
 
-  const response = await ai.models.generateContent({
+  const response = await generateWithRetry({
     model: MODEL,
 
     contents: [
